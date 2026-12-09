@@ -112,8 +112,8 @@ export class ProfissionaisService {
       throw new BadRequestException('Informe nome e e-mail de acesso válidos.');
     }
     data = { ...data, nome: data.nome.trim(), email: data.email.trim().toLowerCase() };
-    if (typeof data.senha !== 'string' || data.senha.length < 12 || Buffer.byteLength(data.senha, 'utf8') > 72) {
-      throw new BadRequestException('Informe uma senha inicial com pelo menos 12 caracteres e até 72 bytes.');
+    if (typeof data.senha !== 'string' || data.senha.length < 8 || Buffer.byteLength(data.senha, 'utf8') > 72) {
+      throw new BadRequestException('Informe uma senha inicial com pelo menos 8 caracteres e até 72 bytes.');
     }
     const perfil = clinicalProfile(data.tipo);
     // Check if email already exists

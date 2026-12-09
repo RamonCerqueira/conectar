@@ -124,9 +124,9 @@ export function ProfissionalModal({ isOpen, onClose, onSubmit }: ProfissionalMod
       setFormError("Preencha nome e e-mail.");
       return;
     }
-    if (senha.length < 12 || new TextEncoder().encode(senha).length > 72) {
+    if (senha.length < 8 || new TextEncoder().encode(senha).length > 72) {
       setActiveTab("dados");
-      setFormError("A senha inicial deve ter pelo menos 12 caracteres e até 72 bytes.");
+      setFormError("A senha inicial deve ter pelo menos 8 caracteres e até 72 bytes.");
       return;
     }
 
@@ -319,10 +319,10 @@ export function ProfissionalModal({ isOpen, onClose, onSubmit }: ProfissionalMod
                     <div className="space-y-1.5">
                       <label htmlFor="profissional-senha" className="text-xs font-semibold text-muted-foreground">Senha inicial de acesso *</label>
                       <input id="profissional-senha" type="password" autoComplete="new-password"
-                        required minLength={12} maxLength={72} value={senha}
+                        required minLength={8} maxLength={72} value={senha}
                         onChange={e => setSenha(e.target.value)}
                         className="w-full p-2.5 rounded-xl border text-sm outline-none bg-background focus:ring-1 focus:ring-purple-500" />
-                      <p className="text-xs text-muted-foreground">Defina uma senha individual com pelo menos 12 caracteres.</p>
+                      <p className="text-xs text-muted-foreground">Defina uma senha individual com pelo menos 8 caracteres.</p>
                     </div>
                     <div className="pt-4 border-t space-y-4" style={{ borderColor: "hsl(var(--border))" }}>
                       <h4 className="text-xs font-bold uppercase tracking-wider text-purple-500">Endereço Residencial/Comercial</h4>

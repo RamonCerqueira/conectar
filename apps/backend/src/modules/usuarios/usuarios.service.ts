@@ -61,7 +61,7 @@ export class UsuariosService {
   }
 
   async changePassword(id: string, novaSenha: string, senhaAtual?: string, requireCurrent = false) {
-    if (typeof novaSenha !== 'string' || novaSenha.length < 6 || novaSenha.length > 72) throw new BadRequestException('A senha precisa ter entre 6 e 72 caracteres.');
+    if (typeof novaSenha !== 'string' || novaSenha.length < 8 || Buffer.byteLength(novaSenha, 'utf8') > 72) throw new BadRequestException('A senha precisa ter entre 8 e 72 caracteres.');
     if (requireCurrent) {
       const user = await this.prisma.usuario.findUnique({where:{id},select:{senha:true}});
       if (!user || !senhaAtual || !await bcrypt.compare(senhaAtual,user.senha)) throw new UnauthorizedException('Senha atual incorreta.');
