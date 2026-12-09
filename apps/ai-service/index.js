@@ -8,21 +8,25 @@ app.use(cors());
 app.use(express.json());
 
 const PORT = process.env.PORT || 8003;
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
+const configuredKey = process.env.GEMINI_API_KEY?.trim() || '';
+const GEMINI_API_KEY = /^(sua_chave|your_|troque|placeholder)/i.test(configuredKey) ? '' : configuredKey;
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash-exp';
 
 let model;
 if (GEMINI_API_KEY) {
   const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
   model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
-  console.log(`🤖 Gemini AI model initialized with key: ${GEMINI_API_KEY.substring(0, 5)}... using model: ${GEMINI_MODEL}`);
+  console.log(`🤖 Gemini AI model initialized: ${GEMINI_MODEL}`);
 } else {
-  console.warn('⚠️ WARNING: GEMINI_API_KEY is not defined. AI Service will run in mock/simulation mode.');
+  console.warn('GEMINI_API_KEY não configurada. IA indisponível em produção.');
 }
 
 // Helper to handle AI generation or mock fallback
 async function generateContentSafely(prompt) {
   if (!model) {
+    if (process.env.NODE_ENV === 'production') {
+      throw Object.assign(new Error('Configure uma chave Gemini válida para ativar a IA.'), { statusCode: 503 });
+    }
     console.log('[MOCK GEMINI] Generating content for prompt');
     return `[Modo Simulação - Chave Gemini não configurada]\nCom base no prompt: "${prompt.substring(0, 80)}...", esta é uma resposta simulada da IA Conectar. Defina GEMINI_API_KEY no arquivo .env para obter respostas reais do modelo Gemini.`;
   }
@@ -38,7 +42,7 @@ async function generateContentSafely(prompt) {
 // ─── Status do Serviço ──────────────────────────────────────────
 app.get('/status', (req, res) => {
   res.json({
-    status: model ? 'PRONTO' : 'SIMULACAO',
+    status: model ? 'PRONTO' : process.env.NODE_ENV === 'production' ? 'INDISPONIVEL' : 'SIMULACAO',
     modelName: GEMINI_MODEL,
     hasApiKey: !!GEMINI_API_KEY,
     timestamp: new Date()
@@ -75,7 +79,7 @@ IMPORTANTE: Resuma de forma técnica mas acessível. Não invente informações.
     const text = await generateContentSafely(prompt);
     res.json({ resumo: text });
   } catch (err) {
-    res.status(500).json({ error: 'Erro ao processar resumo com a IA', details: err.message });
+    res.status(err.statusCode || 500).json({ error: 'Erro ao processar resumo com a IA', details: err.message });
   }
 });
 
@@ -108,7 +112,7 @@ Responda em formato JSON com a estrutura:
     const text = await generateContentSafely(prompt);
     res.json({ sugestao: text });
   } catch (err) {
-    res.status(500).json({ error: 'Erro ao sugerir plano com a IA', details: err.message });
+    res.status(err.statusCode || 500).json({ error: 'Erro ao sugerir plano com a IA', details: err.message });
   }
 });
 
@@ -149,7 +153,7 @@ Use linguagem técnica mas acessível. Data atual: ${new Date().toLocaleDateStri
     const text = await generateContentSafely(prompt);
     res.json({ laudo: text });
   } catch (err) {
-    res.status(500).json({ error: 'Erro ao gerar laudo com a IA', details: err.message });
+    res.status(err.statusCode || 500).json({ error: 'Erro ao gerar laudo com a IA', details: err.message });
   }
 });
 
@@ -173,7 +177,7 @@ Responda com observações clínicas objetivas.
     const text = await generateContentSafely(prompt);
     res.json({ resumo: text });
   } catch (err) {
-    res.status(500).json({ error: 'Erro ao analisar evolução com a IA', details: err.message });
+    res.status(err.statusCode || 500).json({ error: 'Erro ao analisar evolução com a IA', details: err.message });
   }
 });
 
@@ -209,7 +213,7 @@ Responda APENAS com um array JSON de strings com as atividades. Exemplo:
     }
     res.json({ atividades });
   } catch (err) {
-    res.status(500).json({ error: 'Erro ao sugerir atividades com a IA', details: err.message });
+    res.status(err.statusCode || 500).json({ error: 'Erro ao sugerir atividades com a IA', details: err.message });
   }
 });
 
@@ -232,10 +236,10 @@ Responda de forma técnica, objetiva e baseada em evidências clínicas.
     const text = await generateContentSafely(prompt);
     res.json({ resposta: text });
   } catch (err) {
-    res.status(500).json({ error: 'Erro ao processar chat com a IA', details: err.message });
+    res.status(err.statusCode || 500).json({ error: 'Erro ao processar chat com a IA', details: err.message });
   }
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, process.env.HOST || '127.0.0.1', () => {
   console.log(`\n🤖 Microserviço de IA com Gemini rodando em http://localhost:${PORT}`);
 });

@@ -1,5 +1,10 @@
 # 🚀 Guia Oficial: Atualização do Sistema Conectar na VPS
 
+> **Procedimento atualizado em 17/11/2026:** conferir a revisão antes de atualizar
+> e executar `cd /root/conectar && bash scripts/deploy-vps.sh`.
+> O script inclui backup, migrações, builds, verificações e persistência do PM2 no boot.
+> Os comandos rápidos históricos abaixo não fazem backup e não substituem esse procedimento.
+
 Este guia contém os comandos exatos e testados para atualizar o sistema Conectar no servidor de produção (VPS Linux).
 
 ---

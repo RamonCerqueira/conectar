@@ -18,6 +18,7 @@ import { api } from "@/lib/api";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { calculateAge } from "@/lib/utils";
 import { StatCard } from "./dashboard/stat-card";
 import { ConsultasList } from "./dashboard/consultas-list";
 import { AlertasList } from "./dashboard/alertas-list";
@@ -32,7 +33,7 @@ import {
   AtendimentoPorEspecialidade,
 } from "@/types";
 
-// ─── Dados Mockados ──────────────────────────────────────────────────────────
+// ─── Configuração visual dos cartões ──────────────────────────────────────────
 
 const initialStatsCards = [
   {
@@ -115,125 +116,6 @@ const initialStatsCards = [
   },
 ] as StatCardType[];
 
-const proximasConsultas = [
-  {
-    id: 1,
-    horario: "09:00",
-    paciente: "Lucas Mendes",
-    profissional: "Dra. Ana Lima",
-    especialidade: "Psicopedagogia",
-    tipo: "presencial",
-    sala: "Sala 01",
-    status: "confirmado",
-    foto: "LM",
-  },
-  {
-    id: 2,
-    horario: "09:30",
-    paciente: "Sofia Andrade",
-    profissional: "Dra. Carla Souza",
-    especialidade: "Fonoaudiologia",
-    tipo: "presencial",
-    sala: "Sala 02",
-    status: "confirmado",
-    foto: "SA",
-  },
-  {
-    id: 3,
-    horario: "10:00",
-    paciente: "Pedro Oliveira",
-    profissional: "Dr. Marcos Santos",
-    especialidade: "Neuropsicologia",
-    tipo: "online",
-    sala: "Online",
-    status: "aguardando",
-    foto: "PO",
-  },
-  {
-    id: 4,
-    horario: "10:30",
-    paciente: "Isabela Costa",
-    profissional: "Dra. Ana Lima",
-    especialidade: "Psicopedagogia",
-    tipo: "presencial",
-    sala: "Sala 01",
-    status: "confirmado",
-    foto: "IC",
-  },
-  {
-    id: 5,
-    horario: "11:00",
-    paciente: "Gabriel Ferreira",
-    profissional: "Dra. Paula Ramos",
-    especialidade: "Terapia Ocupacional",
-    tipo: "presencial",
-    sala: "Sala Sensorial",
-    status: "aguardando",
-    foto: "GF",
-  },
-] as Consulta[];
-
-const aniversariantes = [
-  { id: 1, nome: "Valentina Lima", idade: 8, foto: "VL", profissional: false },
-  { id: 2, nome: "Arthur Neves", idade: 10, foto: "AN", profissional: false },
-  { id: 3, nome: "Dra. Ana Lima", idade: null, foto: "AL", profissional: true },
-] as Aniversariante[];
-
-const ocupacaoProfissionais = [
-  { nome: "Dra. Ana Lima", especialidade: "Psicopedagoga", ocupacao: 87, atendimentos: 7, cor: "#8E7BBE" },
-  { nome: "Dra. Carla Souza", especialidade: "Fonoaudióloga", ocupacao: 75, atendimentos: 6, cor: "#E98BAE" },
-  { nome: "Dr. Marcos Santos", especialidade: "Neuropsicólogo", ocupacao: 62, atendimentos: 5, cor: "#69C4B5" },
-  { nome: "Dra. Paula Ramos", especialidade: "Terapeuta Ocupacional", ocupacao: 50, atendimentos: 4, cor: "#F3B357" },
-];
-
-const evolucaoFinanceira = [
-  { mes: "Jan", receita: 35000, despesa: 22000 },
-  { mes: "Fev", receita: 38000, despesa: 23000 },
-  { mes: "Mar", receita: 42000, y: 0, receitaGradient: 0, despesa: 24000 },
-  { mes: "Abr", receita: 39000, despesa: 22500 },
-  { mes: "Mai", receita: 45000, despesa: 25000 },
-  { mes: "Jun", receita: 48350, despesa: 26000 },
-] as EvolucaoFinanceira[];
-
-const atendimentosPorEspecialidade = [
-  { name: "Psicopedagogia", value: 35, color: "#8E7BBE" },
-  { name: "Fonoaudiologia", value: 25, color: "#E98BAE" },
-  { name: "Neuropsicologia", value: 20, color: "#69C4B5" },
-  { name: "Ter. Ocupacional", value: 15, color: "#F3B357" },
-  { name: "Outros", value: 5, color: "#9ca3af" },
-] as AtendimentoPorEspecialidade[];
-
-const alertasImportantes = [
-  {
-    id: 1,
-    tipo: "warning",
-    mensagem: "8 mensalidades com vencimento amanhã",
-    acao: "Ver cobranças",
-    icon: DollarSign,
-  },
-  {
-    id: 2,
-    tipo: "info",
-    mensagem: "Lucas Mendes: 3 faltas consecutivas",
-    acao: "Ver histórico",
-    icon: CalendarX,
-  },
-  {
-    id: 3,
-    tipo: "success",
-    mensagem: "Laudo de Sofia Andrade pronto para revisão",
-    acao: "Ver laudo",
-    icon: CheckCircle2,
-  },
-  {
-    id: 4,
-    tipo: "error",
-    mensagem: "Sala 03 com equipamento defeituoso",
-    acao: "Ver detalhes",
-    icon: XCircle,
-  },
-] as Alerta[];
-
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -252,20 +134,25 @@ export function DashboardPage() {
   useEffect(() => { setToday(new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "long", year: "numeric" })); }, []);
 
   const [stats, setStats] = useState<StatCardType[]>(
-    initialStatsCards.map(c => ({ ...c, value: c.id.includes("receita") || c.id.includes("pagamentos") ? "R$ 0,00" : "0" }))
+    initialStatsCards.map(c => ({ ...c, value: c.id.includes("receita") || c.id.includes("pagamentos") ? "R$ 0,00" : "0", change: "", changeLabel: "", changeType: "neutral" as const }))
   );
   const [consultas, setConsultas] = useState<Consulta[]>([]);
   const [alertas, setAlertas] = useState<Alerta[]>([]);
   const [loading, setLoading] = useState(true);
+  const [financialVisible, setFinancialVisible] = useState(false);
+  const [evolucaoFinanceira, setEvolucaoFinanceira] = useState<EvolucaoFinanceira[]>([]);
+  const [atendimentosPorEspecialidade, setAtendimentosPorEspecialidade] = useState<AtendimentoPorEspecialidade[]>([]);
+  const [aniversariantes, setAniversariantes] = useState<Aniversariante[]>([]);
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [dashRes, hojeRes, alertasRes, finRes] = await Promise.all([
+        const [dashRes, hojeRes, alertasRes, finRes, birthdaysRes] = await Promise.all([
           api.get("/dashboard"),
           api.get("/dashboard/hoje"),
           api.get("/dashboard/alertas"),
           api.get("/dashboard/financeiro").catch(() => null),
+          api.get("/dashboard/aniversariantes"),
         ]);
 
         const dashboardData = dashRes.data;
@@ -274,6 +161,16 @@ export function DashboardPage() {
         const finResData = finRes?.data;
 
         if (dashboardData) {
+          setFinancialVisible(dashboardData.financeiroVisivel === true);
+          setEvolucaoFinanceira(dashboardData.evolucaoFinanceira || []);
+          const grouped: Record<string, number> = {};
+          for (const row of dashboardData.ocupacaoProfissionais || []) {
+            const key = row.especialidade || "Outros";
+            grouped[key] = (grouped[key] || 0) + Number(row.totalHoje || 0);
+          }
+          const colors = ["#8E7BBE", "#E98BAE", "#69C4B5", "#F3B357", "#9ca3af"];
+          setAtendimentosPorEspecialidade(Object.entries(grouped).filter(([, value]) => value > 0)
+            .map(([name, value], index) => ({ name, value, color: colors[index % colors.length] })));
           setStats((prev) =>
             prev.map((card) => {
               if (card.id === "atendimentos-hoje" && dashboardData.atendimentosHoje !== undefined) {
@@ -298,6 +195,11 @@ export function DashboardPage() {
             })
           );
         }
+        setAniversariantes((birthdaysRes.data || []).map((item: any) => ({
+          id: item.id, nome: item.nome, idade: calculateAge(item.dataNascimento),
+          foto: item.foto || item.nome.split(" ").slice(0, 2).map((part: string) => part[0]).join(""),
+          profissional: false,
+        })));
 
         setConsultas(hojeData || []);
         setAlertas(alertasData || []);
@@ -380,7 +282,7 @@ export function DashboardPage() {
 
       {/* ─── Stats Cards ─── */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {stats.map((card, i) => (
+        {stats.filter(card => financialVisible || !["receita-mes", "pagamentos-pendentes"].includes(card.id)).map((card, i) => (
           <StatCard key={card.id} card={card} index={i} />
         ))}
       </div>
@@ -399,7 +301,7 @@ export function DashboardPage() {
 
       {/* ─── Linha 3: Gráficos ─── */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <FinanceAreaChart data={evolucaoFinanceira} />
+        {financialVisible && <FinanceAreaChart data={evolucaoFinanceira} />}
         <EspecialidadesPieChart data={atendimentosPorEspecialidade} />
       </div>
     </motion.div>

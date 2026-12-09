@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import * as fs from 'fs';
-import { join } from 'path';
+import { resolve } from 'path';
 
 @Injectable()
 export class PontoService {
@@ -15,14 +15,14 @@ export class PontoService {
 
   private saveBase64Selfie(base64Data: string, usuarioId: string): string {
     try {
-      const dir = join(process.cwd(), 'storage/pontos');
+      const dir = resolve(process.cwd(), process.env.STORAGE_PATH || './storage', 'pontos');
       if (!fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
       }
       const base64Image = base64Data.replace(/^data:image\/\w+;base64,/, '');
       const buffer = Buffer.from(base64Image, 'base64');
       const filename = `selfie-${usuarioId}-${Date.now()}.png`;
-      const filepath = join(dir, filename);
+      const filepath = resolve(dir, filename);
       fs.writeFileSync(filepath, buffer);
       return `/storage/pontos/${filename}`;
     } catch (e) {
@@ -44,43 +44,45 @@ export class PontoService {
       fotoUrl = this.saveBase64Selfie(fotoAuditoriaBase64, usuarioId);
     }
 
-    // Encontra ou cria o registro para o dia de hoje
-    let registro = await this.prisma.registroPonto.findFirst({
-      where: {
-        usuarioId,
-        data: startOfToday,
-      },
-    });
+    // A22: Lock transacional por usuário impede registro duplicado no mesmo dia em concorrência
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ponto:${usuarioId}`}))`;
 
-    if (!registro) {
-      // Primeiro ponto do dia (Entrada)
-      registro = await this.prisma.registroPonto.create({
-        data: {
+      let registro = await tx.registroPonto.findFirst({
+        where: {
           usuarioId,
           data: startOfToday,
-          entrada: now,
-          status: 'NORMAL',
-          latitude,
-          longitude,
-          fotoAuditoria: fotoUrl,
         },
       });
-      return { message: 'Entrada registrada com sucesso!', registro };
-    } else if (registro.entrada && !registro.saida) {
-      // Segundo ponto do dia (Saída)
-      registro = await this.prisma.registroPonto.update({
-        where: { id: registro.id },
-        data: {
-          saida: now,
-          latitude,
-          longitude,
-          fotoAuditoria: fotoUrl || registro.fotoAuditoria,
-        },
-      });
-      return { message: 'Saída registrada com sucesso!', registro };
-    } else {
-      throw new ConflictException('Você já registrou a entrada e a saída hoje. Solicite um ajuste de ponto se necessário.');
-    }
+
+      if (!registro) {
+        registro = await tx.registroPonto.create({
+          data: {
+            usuarioId,
+            data: startOfToday,
+            entrada: now,
+            status: 'NORMAL',
+            latitude,
+            longitude,
+            fotoAuditoria: fotoUrl,
+          },
+        });
+        return { message: 'Entrada registrada com sucesso!', registro };
+      } else if (registro.entrada && !registro.saida) {
+        registro = await tx.registroPonto.update({
+          where: { id: registro.id },
+          data: {
+            saida: now,
+            latitude,
+            longitude,
+            fotoAuditoria: fotoUrl || registro.fotoAuditoria,
+          },
+        });
+        return { message: 'Saída registrada com sucesso!', registro };
+      } else {
+        throw new ConflictException('Você já registrou a entrada e a saída hoje. Solicite um ajuste de ponto se necessário.');
+      }
+    });
   }
 
   async getMe(usuarioId: string) {

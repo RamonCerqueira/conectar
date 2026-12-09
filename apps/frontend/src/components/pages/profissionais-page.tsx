@@ -41,6 +41,7 @@ export function ProfissionaisPage() {
   const [activeSpecialty, setActiveSpecialty] = useState("TODOS");
   const [selectedProf, setSelectedProf] = useState<Profissional | null>(null);
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+  const [canCreate, setCanCreate] = useState(false);
 
   const loadProfissionais = async () => {
     setLoading(true);
@@ -91,12 +92,14 @@ export function ProfissionaisPage() {
   };
 
   useEffect(() => {
+    api.get('/auth/me').then(({ data }) => setCanCreate(['ADMINISTRADOR', 'DIRETOR'].includes(data.perfil))).catch(() => setCanCreate(false));
     loadProfissionais();
   }, []);
 
   const handleCreateProf = async (data: {
     nome: string;
     email: string;
+    senha: string;
     tipo: string;
     especialidade: string;
     registro: string;
@@ -123,6 +126,7 @@ export function ProfissionaisPage() {
     const payload = {
       nome: data.nome,
       email: data.email,
+      senha: data.senha,
       tipo: data.tipo,
       especialidade: data.especialidade,
       registro: data.registro,
@@ -152,9 +156,11 @@ export function ProfissionaisPage() {
       toast.success("Profissional cadastrado com sucesso!");
       loadProfissionais();
       setIsNewModalOpen(false);
+      return true;
     } catch (err) {
       console.error(err);
       toast.error(getApiErrorMessage(err, "Erro ao cadastrar profissional no servidor."));
+      return false;
     }
   };
 
@@ -182,7 +188,7 @@ export function ProfissionaisPage() {
           </p>
         </div>
 
-        <motion.button
+        {canCreate && <motion.button
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setIsNewModalOpen(true)}
@@ -190,7 +196,7 @@ export function ProfissionaisPage() {
         >
           <Plus className="h-4 w-4" />
           <span>Cadastrar Profissional</span>
-        </motion.button>
+        </motion.button>}
       </div>
 
       {/* Busca e Filtros */}

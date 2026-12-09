@@ -39,7 +39,8 @@ export class AgendaGateway
 
   // ─── Emitir eventos do servidor ──────────────────────────────
   emitAgendamentoAtualizado(agendamento: any) {
-    this.server.emit('agendamento:atualizado', agendamento);
+    // Clientes recarregam a API, que aplica o escopo de cada profissional.
+    this.server.emit('agendamento:atualizado', { atualizar: true });
     if (agendamento.profissionalId) {
       this.server.to(`profissional:${agendamento.profissionalId}`)
         .emit('agenda:refresh');
@@ -47,7 +48,7 @@ export class AgendaGateway
   }
 
   emitNovoAgendamento(agendamento: any) {
-    this.server.emit('agendamento:novo', agendamento);
+    this.server.emit('agendamento:novo', { atualizar: true });
   }
 
   emitNotificacao(usuarioId: string, notificacao: any) {
@@ -59,6 +60,6 @@ export class AgendaGateway
   }
 
   emitPagamentoRecebido(lancamento: any) {
-    this.server.emit('pagamento:recebido', lancamento);
+    this.server.emit('pagamento:recebido', { atualizar: true });
   }
 }

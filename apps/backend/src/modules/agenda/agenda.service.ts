@@ -6,6 +6,7 @@ import { UpdateAgendamentoDto } from './dto/update-agendamento.dto';
 import { AgendaQueryDto } from './dto/agenda-query.dto';
 import { StatusAgendamento } from '@prisma/client';
 import { addWeeks, startOfDay, endOfDay } from 'date-fns';
+import { ClinicalUser, patientRelationScope } from '../auth/clinical-access';
 
 @Injectable()
 export class AgendaService {
@@ -63,11 +64,12 @@ export class AgendaService {
     return agendamento;
   }
 
-  async findAll(query: AgendaQueryDto) {
+  async findAll(query: AgendaQueryDto, user?: ClinicalUser) {
     const { inicio, fim, profissionalId, pacienteId, salaId, status } = query;
 
     return this.prisma.agendamento.findMany({
       where: {
+        ...patientRelationScope(user),
         ...(inicio && fim && {
           data: {
             gte: new Date(inicio),
@@ -94,13 +96,20 @@ export class AgendaService {
   }
 
   async update(id: string, dto: UpdateAgendamentoDto) {
-    await this.findOne(id);
+    const existing = await this.findOne(id);
 
-    // Verificar conflitos se mudou horário
-    if (dto.data && dto.dataFim) {
-      if (dto.salaId) await this.verificarConflito(dto.salaId, dto.data, dto.dataFim, id);
-      if (dto.profissionalId) {
-        await this.verificarConflitoProfissional(dto.profissionalId, dto.data, dto.dataFim, id);
+    const effectiveData = dto.data ?? existing.data.toISOString();
+    const effectiveDataFim = dto.dataFim ?? existing.dataFim.toISOString();
+    const effectiveSalaId = dto.salaId !== undefined ? dto.salaId : existing.salaId;
+    const effectiveProfissionalId = dto.profissionalId ?? existing.profissionalId;
+
+    // A11: Sempre verifica conflitos de sala e profissional usando os valores efetivos
+    if (dto.data || dto.dataFim || dto.salaId !== undefined || dto.profissionalId) {
+      if (effectiveSalaId) {
+        await this.verificarConflito(effectiveSalaId, effectiveData, effectiveDataFim, id);
+      }
+      if (effectiveProfissionalId) {
+        await this.verificarConflitoProfissional(effectiveProfissionalId, effectiveData, effectiveDataFim, id);
       }
     }
 
@@ -118,79 +127,107 @@ export class AgendaService {
     return agendamento;
   }
 
-  async updateStatus(id: string, status: string, justificativa?: string) {
+  async updateStatus(
+    id: string,
+    status: string,
+    justificativa?: string,
+    checkout?: {
+      pagoNaRecepcao?: boolean;
+      valorPago?: number;
+      formaPagamento?: string;
+      contaCaixa?: string;
+      userPerfil?: string;
+    },
+  ) {
     await this.findOne(id);
 
-    const agendamento = await this.prisma.agendamento.update({
-      where: { id },
-      data: { status: status as StatusAgendamento },
-      include: this.includeRelacoes(),
-    });
+    const canReceiveAtDesk = !checkout?.userPerfil ||
+      ['ADMINISTRADOR', 'DIRETOR', 'COORDENADOR', 'RECEPCAO', 'FINANCEIRO'].includes(checkout.userPerfil);
 
-    // Registrar frequência automaticamente
-    if (['PRESENTE', 'FALTOU', 'FALTA_JUSTIFICADA', 'CANCELADO', 'REPOSICAO'].includes(status)) {
-      await this.prisma.frequencia.upsert({
-        where: { agendamentoId: id },
-        update: { status: status as StatusAgendamento, justificativa },
-        create: {
-          agendamentoId: id,
-          pacienteId: agendamento.pacienteId,
-          status: status as StatusAgendamento,
-          justificativa,
-        },
-      });
-    }
-
-    // Faturamento por Consulta Integrado
-    if (status === 'PRESENTE') {
-      const paciente = await this.prisma.paciente.findUnique({
-        where: { id: agendamento.pacienteId }
+    // A12 + R06: Atualiza status, frequência, lançamento financeiro e sala em uma única transação atômica
+    const { agendamento, salaStatus } = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.agendamento.update({
+        where: { id },
+        data: { status: status as StatusAgendamento },
+        include: this.includeRelacoes(),
       });
 
-      if (paciente && paciente.modeloCobranca === 'POR_CONSULTA') {
-        const valor = paciente.valorConsulta ? Number(paciente.valorConsulta) : 150;
-        
-        // Verifica duplicidade usando o ID do agendamento nas observações
-        const exists = await this.prisma.lancamento.findFirst({
+      if (['PRESENTE', 'FALTOU', 'FALTA_JUSTIFICADA', 'CANCELADO', 'REPOSICAO'].includes(status)) {
+        await tx.frequencia.upsert({
+          where: { agendamentoId: id },
+          update: { status: status as StatusAgendamento, justificativa },
+          create: {
+            agendamentoId: id,
+            pacienteId: updated.pacienteId,
+            status: status as StatusAgendamento,
+            justificativa,
+          },
+        });
+      }
+
+      if (status === 'PRESENTE') {
+        const exists = await tx.lancamento.findFirst({
           where: {
-            pacienteId: agendamento.pacienteId,
-            observacoes: { contains: `Agendamento Ref: ${id}` }
-          }
+            pacienteId: updated.pacienteId,
+            observacoes: { contains: `Agendamento Ref: ${id}` },
+          },
         });
 
         if (!exists) {
-          const dateStr = new Date(agendamento.data).toLocaleDateString('pt-BR');
-          await this.prisma.lancamento.create({
-            data: {
-              tipo: 'RECEITA',
-              descricao: `[Consulta] Atendimento - ${paciente.nome}`,
-              valor,
-              status: 'PENDENTE',
-              vencimento: new Date(),
-              pacienteId: agendamento.pacienteId,
-              observacoes: `Consulta particular realizada em ${dateStr}. Agendamento Ref: ${id}`,
-              contaCaixa: 'Caixa Geral'
+          if (checkout?.pagoNaRecepcao && canReceiveAtDesk && Number(checkout.valorPago) > 0) {
+            await tx.lancamento.create({
+              data: {
+                tipo: 'RECEITA',
+                descricao: `[Consulta] Atendimento - ${updated.paciente.nome}`,
+                valor: Number(checkout.valorPago),
+                formaPagamento: (checkout.formaPagamento as any) || 'DINHEIRO',
+                status: 'PAGO',
+                vencimento: new Date(),
+                pagamento: new Date(),
+                pacienteId: updated.pacienteId,
+                observacoes: `Consulta particular paga na recepção. Agendamento Ref: ${id}`,
+                contaCaixa: checkout.contaCaixa || 'Caixa Recepção',
+              },
+            });
+          } else {
+            const paciente = await tx.paciente.findUnique({
+              where: { id: updated.pacienteId },
+            });
+            if (paciente && paciente.modeloCobranca === 'POR_CONSULTA') {
+              const valor = paciente.valorConsulta ? Number(paciente.valorConsulta) : 150;
+              const dateStr = new Date(updated.data).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+              await tx.lancamento.create({
+                data: {
+                  tipo: 'RECEITA',
+                  descricao: `[Consulta] Atendimento - ${paciente.nome}`,
+                  valor,
+                  status: 'PENDENTE',
+                  vencimento: new Date(),
+                  pacienteId: updated.pacienteId,
+                  observacoes: `Consulta particular realizada em ${dateStr}. Agendamento Ref: ${id}`,
+                  contaCaixa: 'Caixa Geral',
+                },
+              });
             }
-          });
+          }
         }
       }
-    }
 
-    // Atualizar status da sala
-    if (status === 'EM_ATENDIMENTO' && agendamento.salaId) {
-      await this.prisma.sala.update({
-        where: { id: agendamento.salaId },
-        data: { status: 'OCUPADA' },
-      });
-      this.gateway.emitSalaAtualizada({ id: agendamento.salaId, status: 'OCUPADA' });
-    } else if (['PRESENTE', 'CANCELADO', 'FALTOU'].includes(status) && agendamento.salaId) {
-      await this.prisma.sala.update({
-        where: { id: agendamento.salaId },
-        data: { status: 'DISPONIVEL' },
-      });
-      this.gateway.emitSalaAtualizada({ id: agendamento.salaId, status: 'DISPONIVEL' });
-    }
+      let nextSalaStatus: 'OCUPADA' | 'DISPONIVEL' | null = null;
+      if (status === 'EM_ATENDIMENTO' && updated.salaId) {
+        nextSalaStatus = 'OCUPADA';
+        await tx.sala.update({ where: { id: updated.salaId }, data: { status: 'OCUPADA' } });
+      } else if (['PRESENTE', 'CANCELADO', 'FALTOU'].includes(status) && updated.salaId) {
+        nextSalaStatus = 'DISPONIVEL';
+        await tx.sala.update({ where: { id: updated.salaId }, data: { status: 'DISPONIVEL' } });
+      }
 
+      return { agendamento: updated, salaStatus: nextSalaStatus };
+    });
+
+    if (salaStatus && agendamento.salaId) {
+      this.gateway.emitSalaAtualizada({ id: agendamento.salaId, status: salaStatus });
+    }
     this.gateway.emitAgendamentoAtualizado(agendamento);
     return agendamento;
   }
@@ -207,6 +244,7 @@ export class AgendaService {
         data: { lt: new Date(query.dataFim) },
         dataFim: { gt: new Date(query.data) },
       },
+      select: { data: true, dataFim: true },
     });
     return { disponivel: conflitos.length === 0, conflitos };
   }
@@ -280,31 +318,74 @@ export class AgendaService {
 
   private async criarRecorrente(dados: any, semanas: number) {
     const grupoRepeticao = crypto.randomUUID();
-    const agendamentos: any[] = [];
+    const dataBase = new Date(dados.data);
+    const dataFimBase = new Date(dados.dataFim);
 
-    for (let i = 0; i < semanas; i++) {
-      const dataBase = new Date(dados.data);
-      const dataFimBase = new Date(dados.dataFim);
-
-      agendamentos.push(
-        await this.prisma.agendamento.create({
-          data: {
-            ...dados,
-            data: addWeeks(dataBase, i),
-            dataFim: addWeeks(dataFimBase, i),
-            repetirSemanal: true,
-            grupoRepeticao,
+    // A10: Valida todas as ocorrências (semanas 0..N-1) e grava tudo de forma atômica
+    const agendamentos = await this.prisma.$transaction(async (tx) => {
+      const slots: Array<{ data: Date; dataFim: Date }> = [];
+      for (let i = 0; i < semanas; i++) {
+        const occData = addWeeks(dataBase, i);
+        const occFim = addWeeks(dataFimBase, i);
+        if (dados.salaId) {
+          const conflitoSala = await tx.agendamento.findFirst({
+            where: {
+              salaId: dados.salaId,
+              status: { notIn: ['CANCELADO', 'FALTOU'] },
+              data: { lt: occFim },
+              dataFim: { gt: occData },
+            },
+          });
+          if (conflitoSala) {
+            throw new BadRequestException(
+              `Sala já ocupada na semana ${i + 1} (${occData.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}).`,
+            );
+          }
+        }
+        const conflitoProf = await tx.agendamento.findFirst({
+          where: {
+            profissionalId: dados.profissionalId,
+            status: { notIn: ['CANCELADO', 'FALTOU'] },
+            data: { lt: occFim },
+            dataFim: { gt: occData },
           },
-        }),
-      );
-    }
+        });
+        if (conflitoProf) {
+          throw new BadRequestException(
+            `Profissional já possui atendimento na semana ${i + 1} (${occData.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}).`,
+          );
+        }
+        slots.push({ data: occData, dataFim: occFim });
+      }
+
+      const created: any[] = [];
+      for (const slot of slots) {
+        created.push(
+          await tx.agendamento.create({
+            data: {
+              ...dados,
+              data: slot.data,
+              dataFim: slot.dataFim,
+              repetirSemanal: true,
+              grupoRepeticao,
+            },
+          }),
+        );
+      }
+      return created;
+    });
 
     this.gateway.emitNovoAgendamento({ grupo: grupoRepeticao, quantidade: semanas });
     return agendamentos;
   }
 
   async checkinQrCode(pacienteId: string, token: string) {
-    if (token !== 'totem-checkin-hoje') {
+    const expectedToken = process.env.TOTEM_CHECKIN_TOKEN?.trim();
+    if (process.env.NODE_ENV === 'production' && !expectedToken) {
+      throw new BadRequestException('Token de check-in do totem não configurado no servidor.');
+    }
+    const validToken = expectedToken || 'totem-checkin-hoje';
+    if (!token || token !== validToken) {
       throw new BadRequestException('Token de check-in inválido ou expirado.');
     }
 

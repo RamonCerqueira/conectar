@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ClinicalUser, patientRelationScope, assertLinkedPatient } from '../auth/clinical-access';
 
 @Injectable()
 export class ArquivosService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll() {
+  async findAll(user?: ClinicalUser) {
     return this.prisma.arquivo.findMany({
+      where: patientRelationScope(user),
       include: {
         paciente: { select: { id: true, nome: true, cpf: true } },
       },
@@ -24,7 +26,8 @@ export class ArquivosService {
     });
   }
 
-  async create(data: any) {
+  async create(data: any, user?: ClinicalUser) {
+    if (user) await assertLinkedPatient(this.prisma, user, data.pacienteId);
     return this.prisma.arquivo.create({
       data,
       include: {

@@ -2,17 +2,19 @@ module.exports = {
   apps: [
     {
       name: "conectar-backend",
-      script: "apps/backend/dist/main.js",
+      script: "dist/main.js",
+      cwd: "./apps/backend",
       env: {
         NODE_ENV: "production",
         PORT: 5101,
-        BACKEND_PORT: 5101
+        BACKEND_PORT: 5101,
+        HOST: "127.0.0.1"
       }
     },
     {
       name: "conectar-frontend",
-      script: "pnpm",
-      args: "start --port 5202",
+      script: "node_modules/next/dist/bin/next",
+      args: "start --hostname 127.0.0.1 --port 5202",
       cwd: "./apps/frontend",
       env: {
         NODE_ENV: "production"
@@ -20,8 +22,8 @@ module.exports = {
     },
     {
       name: "conectar-landingpage",
-      script: "pnpm",
-      args: "start --port 5303",
+      script: "node_modules/next/dist/bin/next",
+      args: "start --hostname 127.0.0.1 --port 5303",
       cwd: "./apps/landingpage",
       env: {
         NODE_ENV: "production"

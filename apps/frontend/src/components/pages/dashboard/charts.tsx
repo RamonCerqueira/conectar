@@ -146,7 +146,7 @@ export function EspecialidadesPieChart({ data }: EspecialidadesPieChartProps) {
         Por Especialidade
       </h2>
       <p className="text-xs mb-5" style={{ color: "hsl(var(--muted-foreground))" }}>
-        Atendimentos no mês
+        Agendamentos de hoje
       </p>
       <ResponsiveContainer width="100%" height={160}>
         <PieChart>
@@ -164,7 +164,7 @@ export function EspecialidadesPieChart({ data }: EspecialidadesPieChartProps) {
             ))}
           </Pie>
           <Tooltip
-            formatter={(v: any) => [`${v}%`, ""]}
+            formatter={(v: any) => [Number(v), "Agendamentos"]}
             contentStyle={{
               background: "hsl(var(--card))",
               border: "1px solid hsl(var(--border))",
@@ -185,7 +185,7 @@ export function EspecialidadesPieChart({ data }: EspecialidadesPieChartProps) {
               </span>
             </div>
             <span className="font-bold text-[hsl(var(--foreground))]" style={{ fontSize: "11px" }}>
-              {item.value}%
+              {item.value} agendamentos
             </span>
           </div>
         ))}

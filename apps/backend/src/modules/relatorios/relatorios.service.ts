@@ -1,18 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ClinicalUser, linkedPatientWhere, patientRelationScope } from '../auth/clinical-access';
 
 @Injectable()
 export class RelatoriosService {
   constructor(private prisma: PrismaService) {}
 
-  async getPacientesReport() {
-    const total = await this.prisma.paciente.count();
+  async getPacientesReport(user?: ClinicalUser) {
+    const total = await this.prisma.paciente.count({ where: linkedPatientWhere(user) });
     const porStatus = await this.prisma.paciente.groupBy({
       by: ['status'],
+      where: linkedPatientWhere(user),
       _count: { id: true },
     });
     const porSexo = await this.prisma.paciente.groupBy({
       by: ['sexo'],
+      where: linkedPatientWhere(user),
       _count: { id: true },
     });
 
@@ -51,8 +54,8 @@ export class RelatoriosService {
     };
   }
 
-  async getAtendimentosReport(de?: Date, ate?: Date) {
-    const whereClause: any = {};
+  async getAtendimentosReport(de?: Date, ate?: Date, user?: ClinicalUser) {
+    const whereClause: any = { ...patientRelationScope(user) };
     if (de || ate) {
       whereClause.data = {};
       if (de) whereClause.data.gte = de;

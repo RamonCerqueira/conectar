@@ -11,6 +11,7 @@ interface ProfissionalModalProps {
   onSubmit: (data: {
     nome: string;
     email: string;
+    senha: string;
     tipo: string;
     especialidade: string;
     registro: string;
@@ -33,7 +34,7 @@ interface ProfissionalModalProps {
     bairro?: string;
     cidade?: string;
     uf?: string;
-  }) => void;
+  }) => Promise<boolean>;
 }
 
 type TabType = "dados" | "registro" | "contrato" | "perfil";
@@ -44,6 +45,9 @@ export function ProfissionalModal({ isOpen, onClose, onSubmit }: ProfissionalMod
   // Form State - Dados Gerais & Endereço
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
   const [telefone, setTelefone] = useState("");
   const [cpfCnpj, setCpfCnpj] = useState("");
   const [cep, setCep] = useState("");
@@ -112,10 +116,17 @@ export function ProfissionalModal({ isOpen, onClose, onSubmit }: ProfissionalMod
     setEspecialidades(especialidades.filter((_, idx) => idx !== indexToRemove));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     if (!nome || !email) {
       setActiveTab("dados");
+      setFormError("Preencha nome e e-mail.");
+      return;
+    }
+    if (senha.length < 12 || new TextEncoder().encode(senha).length > 72) {
+      setActiveTab("dados");
+      setFormError("A senha inicial deve ter pelo menos 12 caracteres e até 72 bytes.");
       return;
     }
 
@@ -125,9 +136,14 @@ export function ProfissionalModal({ isOpen, onClose, onSubmit }: ProfissionalMod
       finalEspecialidades.push(newEspecialidade.trim());
     }
 
-    onSubmit({
+    setSaving(true);
+    setFormError("");
+    let accepted = false;
+    try {
+      accepted = await onSubmit({
       nome,
       email,
+      senha,
       tipo,
       especialidade: finalEspecialidades.join(", ") || especialidade,
       registro,
@@ -150,11 +166,18 @@ export function ProfissionalModal({ isOpen, onClose, onSubmit }: ProfissionalMod
       bairro,
       cidade,
       uf,
-    });
+      });
+    } catch {
+      setFormError("Não foi possível cadastrar. Confira os dados e tente novamente.");
+    } finally {
+      setSaving(false);
+    }
+    if (!accepted) return;
 
     // Reset
     setNome("");
     setEmail("");
+    setSenha("");
     setTelefone("");
     setCpfCnpj("");
     setCep("");
@@ -197,7 +220,7 @@ export function ProfissionalModal({ isOpen, onClose, onSubmit }: ProfissionalMod
             {/* Header */}
             <div className="p-6 border-b flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-lg text-foreground">Cadastrar Novo Profissional (Intake)</h3>
+                <h3 className="font-bold text-lg text-foreground">Cadastrar profissional</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Preencha o perfil completo, endereço, múltiplas especialidades e dados contratuais.
                 </p>
@@ -236,6 +259,7 @@ export function ProfissionalModal({ isOpen, onClose, onSubmit }: ProfissionalMod
 
             {/* Form */}
             <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
+              {formError && <p role="alert" className="px-6 pt-4 text-sm text-red-600">{formError}</p>}
               {/* Scrollable Form Body */}
               <div className="flex-1 overflow-y-auto p-6 space-y-4">
 
@@ -292,6 +316,14 @@ export function ProfissionalModal({ isOpen, onClose, onSubmit }: ProfissionalMod
                     </div>
 
                     {/* Endereço Division */}
+                    <div className="space-y-1.5">
+                      <label htmlFor="profissional-senha" className="text-xs font-semibold text-muted-foreground">Senha inicial de acesso *</label>
+                      <input id="profissional-senha" type="password" autoComplete="new-password"
+                        required minLength={12} maxLength={72} value={senha}
+                        onChange={e => setSenha(e.target.value)}
+                        className="w-full p-2.5 rounded-xl border text-sm outline-none bg-background focus:ring-1 focus:ring-purple-500" />
+                      <p className="text-xs text-muted-foreground">Defina uma senha individual com pelo menos 12 caracteres.</p>
+                    </div>
                     <div className="pt-4 border-t space-y-4" style={{ borderColor: "hsl(var(--border))" }}>
                       <h4 className="text-xs font-bold uppercase tracking-wider text-purple-500">Endereço Residencial/Comercial</h4>
                       
@@ -390,6 +422,7 @@ export function ProfissionalModal({ isOpen, onClose, onSubmit }: ProfissionalMod
                       >
                         <option value="PSICOPEDAGOGO">Psicopedagogo</option>
                         <option value="FONOAUDIOLOGO">Fonoaudiólogo</option>
+                        <option value="MEDICO">Médico</option>
                         <option value="NEUROPSICÓLOGO">Neuropsicólogo</option>
                         <option value="PSICOLOGO">Psicólogo</option>
                         <option value="TERAPEUTA_OCUPACIONAL">Terapeuta Ocupacional</option>
@@ -637,9 +670,10 @@ export function ProfissionalModal({ isOpen, onClose, onSubmit }: ProfissionalMod
                   </button>
                   <button
                     type="submit"
+                    disabled={saving}
                     className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white gradient-primary shadow-lg shadow-purple-500/10 cursor-pointer"
                   >
-                    Salvar Cadastro
+                    {saving ? "Salvando…" : "Salvar Cadastro"}
                   </button>
                 </div>
               </div>

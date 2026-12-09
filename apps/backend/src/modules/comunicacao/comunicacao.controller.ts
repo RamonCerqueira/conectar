@@ -95,9 +95,14 @@ export class ComunicacaoController {
     return this.comunicacaoService.deleteLead(id);
   }
 
+  @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ short: { limit: 3, ttl: 1000 }, medium: { limit: 15, ttl: 60000 } })
   @Post('chatbot/interagir')
-  @ApiOperation({ summary: 'Simular mensagem do cliente respondida pelo chatbot' })
+  @ApiOperation({ summary: 'Responder mensagem pública/simulada pelo chatbot de triagem' })
   interagirChatbot(@Body() body: { phone: string; text: string }) {
-    return this.comunicacaoService.interagirChatbot(body.phone, body.text);
+    const phone = typeof body?.phone === 'string' ? body.phone.trim().slice(0, 40) : '';
+    const text = typeof body?.text === 'string' ? body.text.trim().slice(0, 500) : '';
+    return this.comunicacaoService.interagirChatbot(phone, text);
   }
 }

@@ -95,7 +95,7 @@ export class ChatService {
    * Obtém o histórico de mensagens 1:1 entre dois usuários
    */
   async getHistoricoMensagens(usuarioId: string, outroUsuarioId: string) {
-    // Buscar histórico de mensagens trocadas no chat 1:1
+    // A29: Busca as 100 mensagens mais recentes e devolve em ordem cronológica
     const mensagens = await this.prisma.mensagemChatInterno.findMany({
       where: {
         OR: [
@@ -103,9 +103,10 @@ export class ChatService {
           { remetenteId: outroUsuarioId, destinatarioId: usuarioId },
         ],
       },
-      orderBy: { criadoEm: 'asc' },
+      orderBy: { criadoEm: 'desc' },
       take: 100,
     });
+    mensagens.reverse();
 
     // Marcar como lidas todas as mensagens que o outro usuário enviou para este usuário
     await this.prisma.mensagemChatInterno.updateMany({

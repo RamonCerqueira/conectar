@@ -11,15 +11,18 @@ import {
   UploadedFile,
   HttpCode,
   HttpStatus,
+  BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
-import { extname, join } from 'path';
+import { extname, resolve } from 'path';
+import { existsSync, mkdirSync } from 'fs';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { PacientesService } from './pacientes.service';
 import { CreatePacienteDto } from './dto/create-paciente.dto';
 import { UpdatePacienteDto } from './dto/update-paciente.dto';
 import { ListarPacientesQueryDto } from './dto/listar-pacientes.dto';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
 
 @ApiTags('pacientes')
 @ApiBearerAuth()
@@ -35,8 +38,13 @@ export class PacientesController {
 
   @Get()
   @ApiOperation({ summary: 'Listar pacientes com filtros e busca' })
-  findAll(@Query() query: ListarPacientesQueryDto) {
-    return this.pacientesService.findAll(query);
+  async findAll(@Query() query: ListarPacientesQueryDto, @CurrentUser() user: { id: string; perfil: string }) {
+    const result = await this.pacientesService.findAll(query, user);
+    if (user.perfil !== 'FINANCEIRO') return result;
+    return {
+      ...result,
+      data: result.data.map(({ id, nome, cpf, status }) => ({ id, nome, cpf, status })),
+    };
   }
 
   @Get(':id')
@@ -67,7 +75,11 @@ export class PacientesController {
   @UseInterceptors(
     FileInterceptor('foto', {
       storage: diskStorage({
-        destination: join(process.cwd(), 'storage/pacientes'),
+        destination: (req, file, cb) => {
+          const dir = resolve(process.cwd(), process.env.STORAGE_PATH || './storage', 'pacientes');
+          if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+          cb(null, dir);
+        },
         filename: (req, file, cb) => {
           const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
           cb(null, `foto-${req.params.id}-${uniqueSuffix}${extname(file.originalname)}`);
@@ -86,7 +98,10 @@ export class PacientesController {
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,
   ) {
-    return this.pacientesService.updateFoto(id, file.path);
+    if (!file) {
+      throw new BadRequestException('Nenhuma imagem enviada.');
+    }
+    return this.pacientesService.updateFoto(id, `/storage/pacientes/${file.filename}`);
   }
 
   // ─── Sub-recursos ─────────────────────────────────────────────

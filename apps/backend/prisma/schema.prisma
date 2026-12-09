@@ -30,6 +30,7 @@ enum PerfilUsuario {
   TERAPEUTA_OCUPACIONAL
   PEDAGOGO
   SUPERVISOR
+  MEDICO
   PAIS
 }
 

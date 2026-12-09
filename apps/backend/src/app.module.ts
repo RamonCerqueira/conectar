@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { HealthController } from './health.controller';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { EventEmitterModule } from '@nestjs/event-emitter';
@@ -35,6 +36,7 @@ import { PontoModule } from './modules/ponto/ponto.module';
 import { ChatModule } from './modules/chat/chat.module';
 
 @Module({
+  controllers: [HealthController],
   imports: [
     // ─── Configuração ─────────────────────────────────────────
     ConfigModule.forRoot({

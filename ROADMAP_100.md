@@ -14,14 +14,17 @@
 ## 📊 Progresso Geral de Completude
 
 - **Status Inicial**: 78% (Módulos estruturados, alguns com dados mockados)
-- **Status Atual**: 84%
+- **Status Atual**: Em validação — sem percentual funcional comprovado.
+- **Estimativa histórica**: 84%, anterior aos testes completos; não representa aceite atual.
 - **Meta Final**: 100% (Todos os 19 módulos 100% integrados ao banco de dados e operacionais)
 
 ```
-[█████████████████░░░] 84% Concluído
+[ EM VALIDAÇÃO ] — correções e aceite da versão publicada pendentes
 ```
 
 ---
+
+Critérios e estados consolidados: [plano de aceite](auditoria/15-plano-aceite-100.md).
 
 ## 📋 Lista Mestra de Tarefas (1 a 24)
 

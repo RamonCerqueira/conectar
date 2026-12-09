@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import {
   BarChart3,
@@ -46,12 +46,27 @@ const reportsList = [
 ];
 
 export function RelatoriosPage() {
-  const [reports, setReports] = useState(reportsList);
+  const [userPerfil, setUserPerfil] = useState<string | null>(null);
   const [exporting, setExporting] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState("TODOS");
 
-  const filteredReports = reports.filter((r) => {
+  useEffect(() => {
+    let active = true;
+    api.get("/auth/me").then(({ data }) => {
+      if (active) setUserPerfil(data?.perfil || null);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const visibleReports = reportsList.filter((r) => {
+    if (!userPerfil) return true;
+    if (userPerfil === "FINANCEIRO") return r.tipo === "Financeiro";
+    if (!["ADMINISTRADOR", "DIRETOR"].includes(userPerfil) && r.tipo === "Financeiro") return false;
+    return true;
+  });
+
+  const filteredReports = visibleReports.filter((r) => {
     const matchesSearch =
       r.titulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
       r.descricao.toLowerCase().includes(searchTerm.toLowerCase());

@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import { api } from "@/lib/api";
 
 interface NavItem {
   label: string;
@@ -55,7 +56,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
         icon: CalendarDays,
         badge: "Hoje",
         badgeColor: "bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300",
-        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "RECEPCAO", "PSICOLOGO", "PSICOPEDAGOGO", "NEUROPSICÓLOGO", "FONOAUDIOLOGO", "TERAPEUTA_OCUPACIONAL", "PEDAGOGO", "SUPERVISOR"],
+        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "RECEPCAO", "PSICOLOGO", "PSICOPEDAGOGO", "NEUROPSICÓLOGO", "FONOAUDIOLOGO", "TERAPEUTA_OCUPACIONAL", "PEDAGOGO", "MEDICO", "SUPERVISOR"],
       },
       {
         label: "Ponto Eletrônico",
@@ -71,13 +72,19 @@ const navGroups: { title: string; items: NavItem[] }[] = [
         label: "Pacientes",
         href: "/pacientes",
         icon: Users,
-        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "RECEPCAO", "PSICOLOGO", "PSICOPEDAGOGO", "NEUROPSICÓLOGO", "FONOAUDIOLOGO", "TERAPEUTA_OCUPACIONAL", "PEDAGOGO", "SUPERVISOR"],
+        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "RECEPCAO", "PSICOLOGO", "PSICOPEDAGOGO", "NEUROPSICÓLOGO", "FONOAUDIOLOGO", "TERAPEUTA_OCUPACIONAL", "PEDAGOGO", "MEDICO", "SUPERVISOR"],
+      },
+      {
+        label: "Frequência",
+        href: "/frequencia",
+        icon: ClipboardList,
+        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "RECEPCAO"],
       },
       {
         label: "Prontuário Clínico",
         href: "/prontuarios",
         icon: ClipboardList,
-        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "PSICOLOGO", "PSICOPEDAGOGO", "NEUROPSICÓLOGO", "FONOAUDIOLOGO", "TERAPEUTA_OCUPACIONAL", "PEDAGOGO", "SUPERVISOR"],
+        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "PSICOLOGO", "PSICOPEDAGOGO", "NEUROPSICÓLOGO", "FONOAUDIOLOGO", "TERAPEUTA_OCUPACIONAL", "PEDAGOGO", "MEDICO", "SUPERVISOR"],
       },
     ],
   },
@@ -112,7 +119,6 @@ const navGroups: { title: string; items: NavItem[] }[] = [
         label: "Lista de Espera",
         href: "/lista-espera",
         icon: Clock,
-        badge: 3,
         badgeColor: "bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300",
         allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "RECEPCAO"],
       },
@@ -137,7 +143,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
         label: "Arquivos",
         href: "/arquivos",
         icon: BookOpen,
-        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "FINANCEIRO", "COORDENADOR"],
+        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "RECEPCAO"],
       },
     ],
   },
@@ -148,7 +154,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
         label: "Relatórios",
         href: "/relatorios",
         icon: BarChart3,
-        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR"],
+        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "FINANCEIRO"],
       },
       {
         label: "Comunicação",
@@ -162,7 +168,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
         icon: Sparkles,
         badge: "Novo",
         badgeColor: "bg-teal-100 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300",
-        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "PSICOLOGO", "PSICOPEDAGOGO", "NEUROPSICÓLOGO", "FONOAUDIOLOGO", "TERAPEUTA_OCUPACIONAL", "PEDAGOGO", "SUPERVISOR"],
+        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "PSICOLOGO", "PSICOPEDAGOGO", "NEUROPSICÓLOGO", "FONOAUDIOLOGO", "TERAPEUTA_OCUPACIONAL", "PEDAGOGO", "MEDICO", "SUPERVISOR"],
       },
     ],
   },
@@ -291,7 +297,8 @@ function NavItemComponent({
 export function AppSidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [userRole, setUserRole] = useState("ADMINISTRADOR");
+  const [userRole, setUserRole] = useState("");
+  const [identity, setIdentity] = useState({ nome: "", email: "" });
 
   useEffect(() => {
     setMounted(true);
@@ -303,6 +310,13 @@ export function AppSidebar() {
     if (storedRole) {
       setUserRole(storedRole);
     }
+    let active = true;
+    api.get('/auth/me').then(({ data }) => {
+      if (!active) return;
+      setUserRole(data.perfil);
+      setIdentity({ nome: data.nome, email: data.email });
+    }).catch(() => { if (active) setUserRole(''); });
+    return () => { active = false; };
   }, []);
 
   const toggleCollapse = () => {
@@ -419,7 +433,7 @@ export function AppSidebar() {
             <Tooltip.Root delayDuration={50}>
               <Tooltip.Trigger asChild>
                 <div className="w-8 h-8 rounded-full gradient-primary flex items-center justify-center text-white text-xs font-bold shadow-md cursor-pointer shrink-0">
-                  A
+                  {identity.nome.charAt(0).toUpperCase() || '…'}
                 </div>
               </Tooltip.Trigger>
               <Tooltip.Portal>
@@ -429,7 +443,7 @@ export function AppSidebar() {
                   sideOffset={8}
                   className="z-50 px-2.5 py-1.5 rounded-lg bg-violet-950 text-white text-[11px] font-bold shadow-xl border border-violet-800 animate-in fade-in zoom-in-95 duration-150 select-none"
                 >
-                  Administrador (admin@conectar.com)
+                  {identity.nome || 'Carregando conta'} {identity.email && `(${identity.email})`}
                   <Tooltip.Arrow className="fill-violet-950" />
                 </Tooltip.Content>
               </Tooltip.Portal>
@@ -437,14 +451,14 @@ export function AppSidebar() {
           ) : (
             <div className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-[hsl(var(--sidebar-accent)/0.1)] transition-colors cursor-pointer animate-in fade-in duration-200">
               <div className="w-8 h-8 rounded-full gradient-primary flex items-center justify-center text-white text-xs font-bold shrink-0">
-                A
+                {identity.nome.charAt(0).toUpperCase() || '…'}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-[hsl(var(--sidebar-fg))] truncate">
-                  Administrador
+                  {identity.nome || 'Carregando conta'}
                 </p>
                 <p className="text-[10px] text-[hsl(var(--sidebar-muted))] truncate">
-                  admin@conectar.com
+                  {identity.email}
                 </p>
               </div>
             </div>

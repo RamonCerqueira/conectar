@@ -31,9 +31,10 @@ import { SignaturePadModal } from "./signature-pad-modal";
 interface PacienteDetailsDrawerProps {
   selectedPaciente: Paciente | null;
   onClose: () => void;
+  canManageContracts?: boolean;
 }
 
-export function PacienteDetailsDrawer({ selectedPaciente, onClose }: PacienteDetailsDrawerProps) {
+export function PacienteDetailsDrawer({ selectedPaciente, onClose, canManageContracts = false }: PacienteDetailsDrawerProps) {
   const router = useRouter();
   const [activeProfileTab, setActiveProfileTab] = useState("dados");
 
@@ -542,13 +543,13 @@ export function PacienteDetailsDrawer({ selectedPaciente, onClose }: PacienteDet
                       Contratos de Prestação de Serviços & Termos LGPD
                     </h3>
 
-                    <button
+                    {canManageContracts && <button
                       onClick={() => setIsNewContratoOpen(true)}
                       className="flex items-center gap-1 py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-wider text-white gradient-primary shadow-xs cursor-pointer border-0"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>Vincular Contrato</span>
-                    </button>
+                    </button>}
                   </div>
 
                   {contratosLoading ? (
@@ -610,15 +611,15 @@ export function PacienteDetailsDrawer({ selectedPaciente, onClose }: PacienteDet
                           <div className="h-[1px] bg-border my-3" />
 
                           <div className="flex gap-2 justify-end">
-                            <button
+                            {canManageContracts && <button
                               onClick={() => handleDeleteContrato(cont.id)}
                               className="p-2 rounded-lg border border-red-500/20 hover:bg-red-500/10 text-red-500 cursor-pointer"
                               title="Remover Contrato"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                            </button>}
 
-                            {!cont.assinado && (
+                            {canManageContracts && !cont.assinado && (
                               <button
                                 onClick={() => handleSignContrato(cont.id)}
                                 className="flex-1 py-1.5 px-3 rounded-lg text-xs font-bold text-white gradient-primary hover:shadow-xs uppercase tracking-wider cursor-pointer"

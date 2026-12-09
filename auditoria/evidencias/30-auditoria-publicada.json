@@ -1,0 +1,11 @@
+{
+  "checks": {
+    "login associado a Ramon": true,
+    "consulta de paciente registrada": true,
+    "consulta clínica registrada": true,
+    "sem senha/token/conteúdo clínico na trilha": true
+  },
+  "passed": 4,
+  "failed": 0,
+  "scope": "Ramon and own synthetic fixture only; HTTP requests, no messages/payments"
+}

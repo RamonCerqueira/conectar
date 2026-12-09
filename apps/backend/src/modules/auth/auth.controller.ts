@@ -16,6 +16,7 @@ import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { Public } from './decorators/public.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -24,6 +25,8 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ short: { limit: 5, ttl: 60000 }, medium: { limit: 20, ttl: 900000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Login com email e senha' })
   async login(
@@ -32,6 +35,7 @@ export class AuthController {
   ) {
     const { accessToken, refreshToken, usuario } =
       await this.authService.login(dto);
+    res.locals.auditActor = { id: usuario.id, perfil: usuario.perfil };
 
     // Refresh Token em cookie HttpOnly (não acessível via JS)
     const isProd = process.env.NODE_ENV === 'production';
@@ -48,6 +52,8 @@ export class AuthController {
 
   @Public()
   @Post('login-responsavel')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ short: { limit: 5, ttl: 60000 }, medium: { limit: 20, ttl: 900000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Login do Responsável no Portal dos Pais' })
   async loginResponsavel(
@@ -56,6 +62,7 @@ export class AuthController {
   ) {
     const { accessToken, refreshToken, responsavel } =
       await this.authService.loginResponsavel(dto);
+    res.locals.auditActor = { id: responsavel.id, perfil: 'PAIS' };
 
     const isProd = process.env.NODE_ENV === 'production';
     res.cookie('refreshToken', refreshToken, {
@@ -71,6 +78,8 @@ export class AuthController {
 
   @Public()
   @Post('refresh')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ short: { limit: 30, ttl: 60000 }, medium: { limit: 120, ttl: 900000 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Renovar access token com refresh token' })
   async refresh(
@@ -120,6 +129,6 @@ export class AuthController {
   @ApiOperation({ summary: 'Retorna dados do usuário logado' })
   @ApiBearerAuth()
   async me(@CurrentUser() user: any) {
-    return this.authService.getProfile(user.id);
+    return this.authService.getProfile(user.id, user.perfil);
   }
 }

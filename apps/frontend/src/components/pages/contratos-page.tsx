@@ -20,6 +20,7 @@ import {
   Upload
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { escapeHtml } from "@/lib/html";
 import { toast } from "sonner";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -71,7 +72,7 @@ export function ContratosPage() {
 
   const loadPacientes = async () => {
     try {
-      const res = await api.get("/pacientes");
+      const res = await api.get("/pacientes", { params: { limit: 200 } });
       setPacientes(Array.isArray(res.data) ? res.data : (res.data?.data || []));
     } catch (err) {
       console.error(err);
@@ -90,7 +91,7 @@ export function ContratosPage() {
     const html = `
       <html>
         <head>
-          <title>${temp.titulo}</title>
+          <title>${escapeHtml(temp.titulo)}</title>
           <style>
             body { font-family: sans-serif; padding: 50px; line-height: 1.8; color: #111; }
             .header { text-align: center; margin-bottom: 40px; border-bottom: 2px solid #7c3aed; padding-bottom: 20px; }
@@ -103,10 +104,10 @@ export function ContratosPage() {
         <body>
           <div class="header">
             <div class="logo">INSTITUTO CONECTAR</div>
-            <div class="subtitle">${temp.titulo}</div>
+            <div class="subtitle">${escapeHtml(temp.titulo)}</div>
           </div>
           <div class="body-text">
-            ${temp.conteudo}
+            ${escapeHtml(temp.conteudo)}
           </div>
           <div class="footer">
             Instituto Conectar Apoio à Aprendizagem LTDA | Telefone: (11) 99999-9999

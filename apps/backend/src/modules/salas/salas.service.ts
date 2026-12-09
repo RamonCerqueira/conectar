@@ -2,12 +2,13 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AgendaGateway } from '../websocket/agenda.gateway';
 import { StatusSala } from '@prisma/client';
+import { ClinicalUser, patientRelationScope } from '../auth/clinical-access';
 
 @Injectable()
 export class SalasService {
   constructor(private prisma: PrismaService, private gateway: AgendaGateway) {}
 
-  async findAll() {
+  async findAll(user?: ClinicalUser) {
     const salas = await this.prisma.sala.findMany({
       where: { ativa: true },
       include: {
@@ -33,6 +34,7 @@ export class SalasService {
         const agendaHoje = await this.prisma.agendamento.findMany({
           where: {
             salaId: sala.id,
+            ...patientRelationScope(user),
             data: {
               gte: new Date(new Date(hoje).setHours(0, 0, 0, 0)),
               lte: new Date(new Date(hoje).setHours(23, 59, 59, 999)),
@@ -147,11 +149,12 @@ export class SalasService {
     });
   }
 
-  async getOcupacaoHoje(id: string) {
+  async getOcupacaoHoje(id: string, user?: ClinicalUser) {
     const hoje = new Date();
     return this.prisma.agendamento.findMany({
       where: {
         salaId: id,
+        ...patientRelationScope(user),
         data: {
           gte: new Date(new Date(hoje).setHours(0, 0, 0, 0)),
           lte: new Date(new Date(hoje).setHours(23, 59, 59, 999))

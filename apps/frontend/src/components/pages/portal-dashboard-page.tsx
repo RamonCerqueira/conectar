@@ -98,7 +98,8 @@ export function PortalDashboardPage({
     try {
       setLoading(true);
       setLoadError("");
-      const [pacRes, agRes, evoRes, finRes, exRes, arqRes, ptsRes] = await Promise.all([
+      // A33: Promise.allSettled evita que falha de um recurso secundário derrube todo o portal
+      const [pacRes, agRes, evoRes, finRes, exRes, arqRes, ptsRes] = await Promise.allSettled([
         api.get(`/pacientes/${pId}`),
         api.get(`/pacientes/${pId}/agendamentos`),
         api.get(`/prontuarios/paciente/${pId}`),
@@ -108,14 +109,18 @@ export function PortalDashboardPage({
         api.get(`/plano-terapeutico/paciente/${pId}`),
       ]);
 
-      setPacienteData(pacRes.data);
+      if (pacRes.status === "rejected" && agRes.status === "rejected") {
+        setLoadError("Não foi possível carregar o portal. Tente novamente.");
+        return;
+      }
 
-      setAgenda(agRes.data || []);
-      setEvolucoes(evoRes.data || []);
-      setFinanceiro(finRes.data || []);
-      setExercicios(exRes.data || []);
-      setArquivos(arqRes.data || []);
-      setMetas(ptsRes.data?.[0]?.metas || []);
+      if (pacRes.status === "fulfilled") setPacienteData(pacRes.value.data);
+      if (agRes.status === "fulfilled") setAgenda(agRes.value.data || []);
+      if (evoRes.status === "fulfilled") setEvolucoes(evoRes.value.data || []);
+      if (finRes.status === "fulfilled") setFinanceiro(finRes.value.data || []);
+      if (exRes.status === "fulfilled") setExercicios(exRes.value.data || []);
+      if (arqRes.status === "fulfilled") setArquivos(arqRes.value.data || []);
+      if (ptsRes.status === "fulfilled") setMetas(ptsRes.value.data?.[0]?.metas || []);
     } catch (error) {
       setLoadError("Não foi possível carregar o portal. Tente novamente.");
     } finally {

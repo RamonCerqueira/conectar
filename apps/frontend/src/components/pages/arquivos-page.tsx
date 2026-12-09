@@ -45,7 +45,7 @@ export function ArquivosPage() {
     try {
       const [resArquivos, resPacientes] = await Promise.all([
         api.get("/arquivos"),
-        api.get("/pacientes"),
+        api.get("/pacientes", { params: { limit: 200 } }),
       ]);
 
       const listaArquivos = Array.isArray(resArquivos.data) ? resArquivos.data : [];

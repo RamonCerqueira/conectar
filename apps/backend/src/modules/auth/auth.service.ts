@@ -9,6 +9,7 @@ import * as bcrypt from 'bcrypt';
 import { v4 as uuidv4 } from 'uuid';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
@@ -89,40 +90,38 @@ export class AuthService {
       throw new UnauthorizedException('Refresh token não encontrado');
     }
 
-    const storedToken = await this.prisma.refreshToken.findUnique({
-      where: { token },
-      include: { usuario: true, responsavel: true },
+    return this.prisma.$transaction(async tx => {
+      const storedToken = await tx.refreshToken.findUnique({
+        where: { token },
+        include: { usuario: true, responsavel: true },
+      });
+      const now = new Date();
+      if (!storedToken || storedToken.expiresAt <= now ||
+          (storedToken.usuario && !storedToken.usuario.ativo) ||
+          (storedToken.responsavel && !storedToken.responsavel.ativoPortal) ||
+          (!storedToken.usuario && !storedToken.responsavel)) {
+        throw new UnauthorizedException('Token expirado ou inválido');
+      }
+      // deleteMany é condicional: apenas uma requisição concorrente consome o token.
+      const consumed = await tx.refreshToken.deleteMany({
+        where: { token, expiresAt: { gt: now } },
+      });
+      if (consumed.count !== 1) throw new UnauthorizedException('Token já utilizado.');
+      const owner = storedToken.usuario || storedToken.responsavel!;
+      return this.generateTokens(
+        owner.id,
+        owner.email!,
+        storedToken.usuario?.perfil || 'PAIS',
+        tx,
+      );
     });
-
-    if (!storedToken || storedToken.expiresAt < new Date()) {
-      throw new UnauthorizedException('Token expirado ou inválido');
-    }
-
-    // Rotação de refresh token (invalida o antigo)
-    await this.prisma.refreshToken.delete({ where: { token } });
-
-    if (storedToken.usuario) {
-      return this.generateTokens(
-        storedToken.usuario.id,
-        storedToken.usuario.email,
-        storedToken.usuario.perfil as any,
-      );
-    } else if (storedToken.responsavel) {
-      return this.generateTokens(
-        storedToken.responsavel.id,
-        storedToken.responsavel.email!,
-        'PAIS',
-      );
-    } else {
-      throw new UnauthorizedException('Token inválido');
-    }
   }
 
   async logout(token: string, usuarioId: string) {
     if (token) {
-      await this.prisma.refreshToken
-        .delete({ where: { token } })
-        .catch(() => {}); // Ignora se já foi deletado
+      await this.prisma.refreshToken.deleteMany({
+        where: { token, OR: [{ usuarioId }, { responsavelId: usuarioId }] },
+      });
     }
 
     // Log de auditoria - evita quebrar se for responsável
@@ -141,7 +140,23 @@ export class AuthService {
     });
   }
 
-  async getProfile(usuarioId: string) {
+  async getProfile(usuarioId: string, perfil?: string) {
+    if (perfil === 'PAIS') {
+      const responsavel = await this.prisma.responsavel.findUnique({
+        where: { id: usuarioId },
+        select: {
+          id: true,
+          nome: true,
+          email: true,
+          telefone: true,
+          pacienteId: true,
+          ativoPortal: true,
+        },
+      });
+      if (!responsavel) throw new NotFoundException('Responsável não encontrado');
+      return { ...responsavel, perfil: 'PAIS' };
+    }
+
     const usuario = await this.prisma.usuario.findUnique({
       where: { id: usuarioId },
       include: {
@@ -161,6 +176,7 @@ export class AuthService {
     usuarioId: string,
     email: string,
     perfil: string,
+    database: Pick<Prisma.TransactionClient, 'refreshToken'> = this.prisma,
   ) {
     const payload = { sub: usuarioId, email, perfil };
 
@@ -178,7 +194,7 @@ export class AuthService {
 
     const isResponsavel = perfil === 'PAIS';
 
-    await this.prisma.refreshToken.create({
+    await database.refreshToken.create({
       data: {
         token: refreshTokenRaw,
         usuarioId: isResponsavel ? null : usuarioId,

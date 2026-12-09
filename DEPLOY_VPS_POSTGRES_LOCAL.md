@@ -1,4 +1,29 @@
 # 🚀 Guia de Implantação do Conectar na VPS Linux (Sem Docker)
+
+> **Implantação verificada em 17/11/2026:** consulte [RELATORIO_IMPLANTACAO_VPS.md](RELATORIO_IMPLANTACAO_VPS.md).
+> Para atualizações, confira a revisão local e execute `bash scripts/deploy-vps.sh` na VPS.
+> O script faz backup antes das migrações e só reinicia os processos após os builds e verificações.
+> Não execute seed em um banco de produção existente.
+
+Variáveis obrigatórias adicionais para os domínios oficiais:
+
+```env
+FRONTEND_URL=https://app.institutoconectar.net.br
+BACKEND_URL=https://api.institutoconectar.net.br
+NEXT_PUBLIC_API_URL=https://api.institutoconectar.net.br/api
+NEXT_PUBLIC_WS_URL=https://api.institutoconectar.net.br
+NEXT_PUBLIC_APP_URL=https://app.institutoconectar.net.br
+AI_SERVICE_URL=http://127.0.0.1:8003
+WHATSAPP_SERVICE_URL=http://127.0.0.1:8002
+SWAGGER_ENABLED=true
+HOST=127.0.0.1
+STORAGE_PATH=/root/conectar/storage
+```
+
+`NEXT_PUBLIC_*` precisa estar definido **antes** do build do Next.js. O backend e os
+frontends rodam somente em localhost, publicados externamente pelo Nginx.
+O backend tem diretório de trabalho `apps/backend` no PM2 e `GET /api` verifica a conexão com o banco.
+Sem chave Gemini válida, a IA retorna indisponibilidade em produção; SMTP e WhatsApp exigem configuração real.
 > **Servidor:** Ubuntu / Debian (VPS Limpa)  
 > **Banco de Dados:** PostgreSQL nativo local + Redis nativo  
 > **Gerenciador de Processos:** PM2  

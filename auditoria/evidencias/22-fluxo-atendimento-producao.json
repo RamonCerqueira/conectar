@@ -1,0 +1,738 @@
+{
+  "run": "TESTE-FLUXO-20261208-195709",
+  "base": "https://api.institutoconectar.net.br/api",
+  "checks": [
+    {
+      "test": "Login real do administrador Ramon",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Cadastrar recepcao",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Login com senha informada: recepcao",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Perfil correspondente: recepcao",
+      "passed": true,
+      "expected": "RECEPCAO",
+      "actual": "RECEPCAO"
+    },
+    {
+      "test": "Cadastrar financeiro",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Login com senha informada: financeiro",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Perfil correspondente: financeiro",
+      "passed": true,
+      "expected": "FINANCEIRO",
+      "actual": "FINANCEIRO"
+    },
+    {
+      "test": "Cadastrar coordenacao",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Login com senha informada: coordenacao",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Perfil correspondente: coordenacao",
+      "passed": true,
+      "expected": "COORDENADOR",
+      "actual": "COORDENADOR"
+    },
+    {
+      "test": "Cadastrar psicologo",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Login com senha informada: psicologo",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Perfil correspondente: psicologo",
+      "passed": true,
+      "expected": "PSICOLOGO",
+      "actual": "PSICOLOGO"
+    },
+    {
+      "test": "Cadastrar fono",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Login com senha informada: fono",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Perfil correspondente: fono",
+      "passed": false,
+      "expected": "FONOAUDIOLOGO",
+      "actual": "PSICOLOGO"
+    },
+    {
+      "test": "Cadastrar psicopedagogo",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Login com senha informada: psicopedagogo",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Perfil correspondente: psicopedagogo",
+      "passed": false,
+      "expected": "PSICOPEDAGOGO",
+      "actual": "PSICOLOGO"
+    },
+    {
+      "test": "Cadastrar neuro",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Login com senha informada: neuro",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Perfil correspondente: neuro",
+      "passed": false,
+      "expected": "NEUROPSICÓLOGO",
+      "actual": "PSICOLOGO"
+    },
+    {
+      "test": "Cadastrar to",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Login com senha informada: to",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Perfil correspondente: to",
+      "passed": false,
+      "expected": "TERAPEUTA_OCUPACIONAL",
+      "actual": "PSICOLOGO"
+    },
+    {
+      "test": "Cadastrar pedagogo",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Login com senha informada: pedagogo",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Perfil correspondente: pedagogo",
+      "passed": false,
+      "expected": "PEDAGOGO",
+      "actual": "PSICOLOGO"
+    },
+    {
+      "test": "Cadastrar medico",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Login com senha informada: medico",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Perfil correspondente: medico",
+      "passed": false,
+      "expected": "MEDICO",
+      "actual": "PSICOLOGO"
+    },
+    {
+      "test": "Cadastrar sala",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Cadastrar paciente 1",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Cadastrar paciente 2",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Cadastrar paciente 3",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Profissional sem vínculo não acessa paciente recém-criado",
+      "passed": false,
+      "http": 200
+    },
+    {
+      "test": "Recepção não consulta conteúdo clínico",
+      "passed": false,
+      "http": 200
+    },
+    {
+      "test": "Cadastrar agendamento 1",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Cadastrar agendamento 2",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Cadastrar agendamento 3",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Cadastrar modelo documento sintético",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Cadastrar tipo avaliação configurável",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Atendimento 1: recepção confirma",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 1: recepção registra chegada",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 1: sala disponível antes de iniciar",
+      "passed": true
+    },
+    {
+      "test": "Atendimento 1: chamada explícita do paciente disponível",
+      "passed": false,
+      "http": 404
+    },
+    {
+      "test": "Atendimento 1: profissional inicia",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 1: sala ocupada durante atendimento",
+      "passed": true
+    },
+    {
+      "test": "Atendimento 1: profissional vinculado acessa ficha",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 1: profissional não vinculado bloqueado",
+      "passed": false,
+      "http": 200
+    },
+    {
+      "test": "Cadastrar Atendimento 1: evolução",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Atendimento 1: evolução persistida com paciente e autor corretos",
+      "passed": true
+    },
+    {
+      "test": "Atendimento 1: colega não altera evolução de outro autor",
+      "passed": false,
+      "http": 200
+    },
+    {
+      "test": "Cadastrar avaliação",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Cadastrar plano terapêutico",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Cadastrar meta terapêutica",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Persistir progresso da meta",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Cadastrar exercício domiciliar",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Cadastrar contato escolar",
+      "passed": false,
+      "http": 500
+    },
+    {
+      "test": "Cadastrar Atendimento 1: declaração",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Atendimento 1: documento físico PDF emitido",
+      "passed": false
+    },
+    {
+      "test": "Atendimento 1: download de PDF disponível",
+      "passed": false,
+      "http": 404
+    },
+    {
+      "test": "Atendimento 1: módulo de atestados disponível",
+      "passed": false,
+      "http": 404
+    },
+    {
+      "test": "Atendimento 1: encerramento explícito",
+      "passed": false,
+      "http": 500
+    },
+    {
+      "test": "Atendimento 1: liberação via status legado",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 1: sala liberada para próximo paciente",
+      "passed": true
+    },
+    {
+      "test": "Atendimento 2: recepção confirma",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 2: recepção registra chegada",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 2: sala disponível antes de iniciar",
+      "passed": true
+    },
+    {
+      "test": "Atendimento 2: chamada explícita do paciente disponível",
+      "passed": false,
+      "http": 404
+    },
+    {
+      "test": "Atendimento 2: profissional inicia",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 2: sala ocupada durante atendimento",
+      "passed": true
+    },
+    {
+      "test": "Atendimento 2: profissional vinculado acessa ficha",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 2: profissional não vinculado bloqueado",
+      "passed": false,
+      "http": 200
+    },
+    {
+      "test": "Cadastrar Atendimento 2: evolução",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Atendimento 2: evolução persistida com paciente e autor corretos",
+      "passed": true
+    },
+    {
+      "test": "Atendimento 2: colega não altera evolução de outro autor",
+      "passed": false,
+      "http": 200
+    },
+    {
+      "test": "Cadastrar Atendimento 2: declaração",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Atendimento 2: documento físico PDF emitido",
+      "passed": false
+    },
+    {
+      "test": "Atendimento 2: download de PDF disponível",
+      "passed": false,
+      "http": 404
+    },
+    {
+      "test": "Atendimento 2: módulo de atestados disponível",
+      "passed": false,
+      "http": 404
+    },
+    {
+      "test": "Atendimento 2: encerramento explícito",
+      "passed": false,
+      "http": 500
+    },
+    {
+      "test": "Atendimento 2: liberação via status legado",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 2: sala liberada para próximo paciente",
+      "passed": true
+    },
+    {
+      "test": "Atendimento 3: recepção confirma",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 3: recepção registra chegada",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 3: sala disponível antes de iniciar",
+      "passed": true
+    },
+    {
+      "test": "Atendimento 3: chamada explícita do paciente disponível",
+      "passed": false,
+      "http": 404
+    },
+    {
+      "test": "Atendimento 3: profissional inicia",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 3: sala ocupada durante atendimento",
+      "passed": true
+    },
+    {
+      "test": "Atendimento 3: profissional vinculado acessa ficha",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 3: profissional não vinculado bloqueado",
+      "passed": false,
+      "http": 200
+    },
+    {
+      "test": "Cadastrar Atendimento 3: evolução",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Atendimento 3: evolução persistida com paciente e autor corretos",
+      "passed": true
+    },
+    {
+      "test": "Atendimento 3: colega não altera evolução de outro autor",
+      "passed": false,
+      "http": 200
+    },
+    {
+      "test": "Cadastrar Atendimento 3: declaração",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Atendimento 3: documento físico PDF emitido",
+      "passed": false
+    },
+    {
+      "test": "Atendimento 3: download de PDF disponível",
+      "passed": false,
+      "http": 404
+    },
+    {
+      "test": "Atendimento 3: módulo de atestados disponível",
+      "passed": false,
+      "http": 404
+    },
+    {
+      "test": "Atendimento 3: encerramento explícito",
+      "passed": false,
+      "http": 500
+    },
+    {
+      "test": "Atendimento 3: liberação via status legado",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Atendimento 3: sala liberada para próximo paciente",
+      "passed": true
+    },
+    {
+      "test": "Cadastrar vínculo do segundo profissional",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Paciente compartilhado mantém acesso de psicologo",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Paciente compartilhado mantém acesso de fono",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Trilha automática das ações dos usuários sintéticos",
+      "passed": false,
+      "http": 200
+    },
+    {
+      "test": "Inativar acesso sintético ao final: recepcao",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar acesso sintético ao final: financeiro",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar acesso sintético ao final: coordenacao",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar acesso sintético ao final: psicologo",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar acesso sintético ao final: fono",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar acesso sintético ao final: psicopedagogo",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar acesso sintético ao final: neuro",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar acesso sintético ao final: to",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar acesso sintético ao final: pedagogo",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar acesso sintético ao final: medico",
+      "passed": true,
+      "http": 204
+    }
+  ],
+  "records": [
+    {
+      "kind": "recepcao",
+      "id": "9a5ac807-603b-4c9f-8c54-1e957fec3cf0",
+      "name": "TESTE-FLUXO-20261208-195709 recepcao"
+    },
+    {
+      "kind": "financeiro",
+      "id": "a578302c-cbd5-42b8-bb6d-c0c4402583b8",
+      "name": "TESTE-FLUXO-20261208-195709 financeiro"
+    },
+    {
+      "kind": "coordenacao",
+      "id": "2356a76d-1e66-4237-a4ce-cfb42a166c8b",
+      "name": "TESTE-FLUXO-20261208-195709 coordenacao"
+    },
+    {
+      "kind": "psicologo",
+      "id": "4cbb9280-f9fb-493b-aec3-7945831d5b87",
+      "name": "TESTE-FLUXO-20261208-195709 psicologo"
+    },
+    {
+      "kind": "fono",
+      "id": "6f10abb3-f5b8-458c-a619-7c0f338ab78c",
+      "name": "TESTE-FLUXO-20261208-195709 fono"
+    },
+    {
+      "kind": "psicopedagogo",
+      "id": "252a515d-23a3-4313-ad5f-5820b5ae3e06",
+      "name": "TESTE-FLUXO-20261208-195709 psicopedagogo"
+    },
+    {
+      "kind": "neuro",
+      "id": "4f9c8522-b3eb-4fcd-a4d1-5a826d72c271",
+      "name": "TESTE-FLUXO-20261208-195709 neuro"
+    },
+    {
+      "kind": "to",
+      "id": "b00bda8c-026d-4516-b9b6-40cd269f63cb",
+      "name": "TESTE-FLUXO-20261208-195709 to"
+    },
+    {
+      "kind": "pedagogo",
+      "id": "29c134ef-8449-4209-a836-fa78bbccfc9f",
+      "name": "TESTE-FLUXO-20261208-195709 pedagogo"
+    },
+    {
+      "kind": "medico",
+      "id": "5096b6ea-a243-4436-a9be-21ff3ff214c2",
+      "name": "TESTE-FLUXO-20261208-195709 medico"
+    },
+    {
+      "kind": "sala",
+      "id": "9f10d6e3-22e9-4222-8fcf-0befcc13fedc",
+      "name": "TESTE-FLUXO-20261208-195709 sala exclusiva"
+    },
+    {
+      "kind": "paciente 1",
+      "id": "4cfd88cd-2dac-4b6e-82c4-d8718138f0dc",
+      "name": "TESTE-FLUXO-20261208-195709 paciente 1"
+    },
+    {
+      "kind": "paciente 2",
+      "id": "fecce032-87a6-40f5-b858-b2c457190ffb",
+      "name": "TESTE-FLUXO-20261208-195709 paciente 2"
+    },
+    {
+      "kind": "paciente 3",
+      "id": "f7b2e138-2065-4ee4-ad3a-f3ac528636c2",
+      "name": "TESTE-FLUXO-20261208-195709 paciente 3"
+    },
+    {
+      "kind": "agendamento 1",
+      "id": "dcfa8c89-58a5-42a9-9aae-825a8970e132",
+      "name": null
+    },
+    {
+      "kind": "agendamento 2",
+      "id": "ceba6a14-0ed8-4ad2-9b91-c8ff18cf8e15",
+      "name": null
+    },
+    {
+      "kind": "agendamento 3",
+      "id": "adb26eea-0d2c-4983-bd51-12d7ccb5250f",
+      "name": null
+    },
+    {
+      "kind": "modelo documento sintético",
+      "id": "5a9abe9c-26c7-4158-8578-3505923e6afa",
+      "name": "TESTE-FLUXO-20261208-195709 declaração TESTE SEM VALIDADE"
+    },
+    {
+      "kind": "tipo avaliação configurável",
+      "id": "68d27778-9741-4285-a21f-2aaddf703c6c",
+      "name": "TESTE-FLUXO-20261208-195709 avaliação técnica sintética"
+    },
+    {
+      "kind": "Atendimento 1: evolução",
+      "id": "22afd9f0-799f-4dd2-bfaf-fa1c5f47089a",
+      "name": null
+    },
+    {
+      "kind": "avaliação",
+      "id": "6fb1c049-6e43-418f-9a42-10d497e3ca41",
+      "name": null
+    },
+    {
+      "kind": "plano terapêutico",
+      "id": "d6dcafbd-4065-4ff3-a48e-c8762a6ca479",
+      "name": "TESTE-FLUXO-20261208-195709 plano sintético"
+    },
+    {
+      "kind": "meta terapêutica",
+      "id": "ca0e69fc-2b2f-427c-a3ee-d42c476ab22a",
+      "name": null
+    },
+    {
+      "kind": "exercício domiciliar",
+      "id": "45e7e680-92d3-4c11-a1ba-48d52538a6b4",
+      "name": "TESTE-FLUXO-20261208-195709 orientação"
+    },
+    {
+      "kind": "Atendimento 1: declaração",
+      "id": "834897f9-325e-4cc3-834d-586ec725bdc9",
+      "name": null
+    },
+    {
+      "kind": "Atendimento 2: evolução",
+      "id": "6379b0a4-fdc2-4616-ad80-2c2a0376f1b1",
+      "name": null
+    },
+    {
+      "kind": "Atendimento 2: declaração",
+      "id": "9815777b-fce7-4db6-a601-6423d6700f63",
+      "name": null
+    },
+    {
+      "kind": "Atendimento 3: evolução",
+      "id": "ac0e58da-ac05-4a02-9aa1-8d532143d471",
+      "name": null
+    },
+    {
+      "kind": "Atendimento 3: declaração",
+      "id": "d0c8d5d0-ad11-4583-a042-55e295ee1740",
+      "name": null
+    },
+    {
+      "kind": "vínculo do segundo profissional",
+      "id": "5c7cbe97-0a65-42e6-9bc6-3efa727b0985",
+      "name": null
+    }
+  ],
+  "findings": [],
+  "summary": {
+    "passed": 85,
+    "failed": 31
+  }
+}

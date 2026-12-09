@@ -54,7 +54,7 @@ export function EscolarPage() {
     try {
       const [resEscolar, resPacientes] = await Promise.all([
         api.get("/escolar"),
-        api.get("/pacientes"),
+        api.get("/pacientes", { params: { limit: 200 } }),
       ]);
 
       const contatos = Array.isArray(resEscolar.data) ? resEscolar.data : [];

@@ -1,12 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { startOfDay, endOfDay, startOfMonth, endOfMonth, subMonths } from 'date-fns';
+import { ClinicalUser, linkedPatientWhere, patientRelationScope, isRestrictedClinician } from '../auth/clinical-access';
 
 @Injectable()
 export class DashboardService {
   constructor(private prisma: PrismaService) {}
 
-  async getDashboard() {
+  async getDashboard(user?: ClinicalUser) {
+    const financeVisible = !user || ['ADMINISTRADOR', 'DIRETOR', 'FINANCEIRO'].includes(user.perfil);
+    const clinicalVisible = !user || user.perfil !== 'FINANCEIRO';
     const hoje = new Date();
     const inicioHoje = startOfDay(hoje);
     const fimHoje = endOfDay(hoje);
@@ -24,62 +27,57 @@ export class DashboardService {
       evolucaoFinanceira,
       ocupacaoProfissionais,
     ] = await Promise.all([
-      // Atendimentos de hoje
-      this.prisma.agendamento.count({
+      clinicalVisible ? this.prisma.agendamento.count({
         where: {
           data: { gte: inicioHoje, lte: fimHoje },
+          ...patientRelationScope(user),
           status: { in: ['CONFIRMADO', 'PRESENTE', 'EM_ATENDIMENTO', 'AGENDADO'] },
         },
-      }),
+      }) : Promise.resolve(0),
 
-      // Faltas hoje
-      this.prisma.agendamento.count({
+      clinicalVisible ? this.prisma.agendamento.count({
         where: {
           data: { gte: inicioHoje, lte: fimHoje },
           status: 'FALTOU',
+          ...patientRelationScope(user),
         },
-      }),
+      }) : Promise.resolve(0),
 
-      // Cancelamentos hoje
-      this.prisma.agendamento.count({
+      clinicalVisible ? this.prisma.agendamento.count({
         where: {
           data: { gte: inicioHoje, lte: fimHoje },
           status: 'CANCELADO',
+          ...patientRelationScope(user),
         },
-      }),
+      }) : Promise.resolve(0),
 
-      // Novos pacientes no mês
       this.prisma.paciente.count({
         where: {
           criadoEm: { gte: inicioMes, lte: fimMes },
+          ...linkedPatientWhere(user),
         },
       }),
 
-      // Total de pacientes ativos
       this.prisma.paciente.count({
-        where: { status: 'ATIVO' },
+        where: { status: 'ATIVO', ...linkedPatientWhere(user) },
       }),
 
-      // Aguardando avaliação
-      this.prisma.paciente.count({
-        where: { status: 'LISTA_ESPERA' },
-      }),
+      clinicalVisible ? this.prisma.paciente.count({
+        where: { status: 'LISTA_ESPERA', ...linkedPatientWhere(user) },
+      }) : Promise.resolve(0),
 
-      // Pagamentos pendentes
-      this.prisma.lancamento.aggregate({
+      financeVisible ? this.prisma.lancamento.aggregate({
         where: {
           tipo: 'RECEITA',
           status: { in: ['PENDENTE', 'ATRASADO'] },
         },
         _sum: { valor: true },
         _count: true,
-      }),
+      }) : Promise.resolve(null),
 
-      // Evolução financeira (6 meses)
-      this.getEvolucaoFinanceira(),
+      financeVisible ? this.getEvolucaoFinanceira() : Promise.resolve([]),
 
-      // Ocupação dos profissionais hoje
-      this.getOcupacaoProfissionais(inicioHoje, fimHoje),
+      clinicalVisible ? this.getOcupacaoProfissionais(inicioHoje, fimHoje, user) : Promise.resolve([]),
     ]);
 
     return {
@@ -89,20 +87,23 @@ export class DashboardService {
       novoPacientesMes,
       totalPacientesAtivos,
       aguardandoAvaliacao,
-      pagamentosPendentes: {
+      financeiroVisivel: financeVisible,
+      pagamentosPendentes: pagamentosPendentes ? {
         total: pagamentosPendentes._sum.valor ? pagamentosPendentes._sum.valor.toNumber() : 0,
         quantidade: pagamentosPendentes._count,
-      },
+      } : null,
       evolucaoFinanceira,
       ocupacaoProfissionais,
     };
   }
 
-  async getAgendamentosHoje() {
+  async getAgendamentosHoje(user?: ClinicalUser) {
+    if (user?.perfil === 'FINANCEIRO') return [];
     const hoje = new Date();
     return this.prisma.agendamento.findMany({
       where: {
         data: { gte: startOfDay(hoje), lte: endOfDay(hoje) },
+        ...patientRelationScope(user),
       },
       include: {
         paciente: { select: { id: true, nome: true, foto: true } },
@@ -116,14 +117,14 @@ export class DashboardService {
     });
   }
 
-  async getAlertas() {
+  async getAlertas(user?: ClinicalUser) {
     const hoje = new Date();
     const alertas: any[] = [];
 
     // Pagamentos atrasados
-    const atrasados = await this.prisma.lancamento.count({
+    const atrasados = !user || ['ADMINISTRADOR', 'DIRETOR', 'FINANCEIRO'].includes(user.perfil) ? await this.prisma.lancamento.count({
       where: { tipo: 'RECEITA', status: 'ATRASADO' },
-    });
+    }) : 0;
     if (atrasados > 0) {
       alertas.push({
         tipo: 'warning',
@@ -132,21 +133,41 @@ export class DashboardService {
       });
     }
 
-    // Pacientes com muitas faltas (3+)
-    // Verificação simplificada — pode ser aprimorada com CTE SQL
-    alertas.push({
-      tipo: 'info',
-      mensagem: 'Verificar pacientes com faltas consecutivas',
-      url: '/frequencia',
-    });
+    // Pacientes com 3+ faltas nos últimos 30 dias (somente para equipe assistencial/recepção)
+    if (!user || user.perfil !== 'FINANCEIRO') {
+      const trintaDiasAtras = new Date(hoje.getTime() - 30 * 24 * 60 * 60 * 1000);
+      const faltasPorPaciente = await this.prisma.agendamento.groupBy({
+        by: ['pacienteId'],
+        where: {
+          status: 'FALTOU',
+          data: { gte: trintaDiasAtras, lte: hoje },
+          ...patientRelationScope(user),
+        },
+        _count: { _all: true },
+      });
+      const emRiscoEvasao = faltasPorPaciente.filter((row) => row._count._all >= 3).length;
+      if (emRiscoEvasao > 0) {
+        alertas.push({
+          tipo: 'warning',
+          mensagem: `${emRiscoEvasao} paciente(s) com 3 ou mais faltas nos últimos 30 dias`,
+          url: '/frequencia',
+        });
+      }
+    }
 
     return alertas;
   }
 
-  async getAniversariantes() {
+  async getAniversariantes(user?: ClinicalUser) {
+    if (user?.perfil === 'FINANCEIRO') return [];
     const hoje = new Date();
     const mes = hoje.getMonth() + 1;
     const dia = hoje.getDate();
+    if (isRestrictedClinician(user)) {
+      const items = await this.prisma.paciente.findMany({ where: { ativo: true, ...linkedPatientWhere(user) },
+        select: { id: true, nome: true, foto: true, dataNascimento: true } });
+      return items.filter(item => item.dataNascimento.getMonth() + 1 === mes && item.dataNascimento.getDate() === dia).slice(0, 10);
+    }
 
     // Aniversariantes do dia (comparação de mês e dia sem ano)
     return this.prisma.$queryRaw`
@@ -176,6 +197,7 @@ export class DashboardService {
       this.prisma.lancamento.aggregate({
         where: {
           tipo: 'DESPESA',
+          status: 'PAGO',
           pagamento: { gte: inicioMes, lte: fimMes },
         },
         _sum: { valor: true },
@@ -206,7 +228,7 @@ export class DashboardService {
           _sum: { valor: true },
         }),
         this.prisma.lancamento.aggregate({
-          where: { tipo: 'DESPESA', pagamento: { gte: inicio, lte: fim } },
+          where: { tipo: 'DESPESA', status: 'PAGO', pagamento: { gte: inicio, lte: fim } },
           _sum: { valor: true },
         }),
       ]);
@@ -220,13 +242,13 @@ export class DashboardService {
     return meses;
   }
 
-  private async getOcupacaoProfissionais(inicio: Date, fim: Date) {
+  private async getOcupacaoProfissionais(inicio: Date, fim: Date, user?: ClinicalUser) {
     const profissionais = await this.prisma.profissional.findMany({
-      where: { ativo: true },
+      where: { ativo: true, ...(isRestrictedClinician(user) && { usuarioId: user!.id }) },
       include: {
         usuario: { select: { nome: true } },
         agendamentos: {
-          where: { data: { gte: inicio, lte: fim } },
+          where: { data: { gte: inicio, lte: fim }, ...patientRelationScope(user) },
           select: { id: true, status: true },
         },
       },

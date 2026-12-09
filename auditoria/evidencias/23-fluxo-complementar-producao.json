@@ -1,0 +1,96 @@
+{
+  "run": "TESTE-FLUXO-20261208-195709",
+  "checks": [
+    {
+      "test": "Atualização de responsável realmente persiste",
+      "passed": false,
+      "http": 200
+    },
+    {
+      "test": "Contato escolar com payload válido",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Reunião escolar com payload válido",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Cadastro de material",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Upload físico sintético",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Download retorna os mesmos bytes enviados",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Contrato sintético sem assinatura e sem cobrança",
+      "passed": true,
+      "http": 201
+    },
+    {
+      "test": "Intervalo invertido é rejeitado com erro de validação",
+      "passed": false,
+      "http": 201
+    },
+    {
+      "test": "Consulta cancelada não inicia atendimento diretamente",
+      "passed": false,
+      "http": 200
+    },
+    {
+      "test": "Fixture sem cobrança: paciente 1",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Fixture sem cobrança: paciente 2",
+      "passed": true,
+      "http": 200
+    },
+    {
+      "test": "Fixture sem cobrança: paciente 3",
+      "passed": true,
+      "http": 200
+    }
+  ],
+  "records": [
+    {
+      "kind": "contato escolar válido",
+      "id": "8e996c56-4058-4179-a428-4f4e9378273d"
+    },
+    {
+      "kind": "reunião escolar",
+      "id": "36c8674d-1e37-48ff-ad27-f00b4685c5b2"
+    },
+    {
+      "kind": "material",
+      "id": "b4eb6258-2da0-4235-a1b8-c213647db95d"
+    },
+    {
+      "kind": "arquivo",
+      "id": "8ce945c5-2d94-48aa-a988-c6289fe5ddbd",
+      "caminho": "/storage/uploads/1796760006961-680195576.txt"
+    },
+    {
+      "kind": "contrato sem validade",
+      "id": "f06b5d94-4acb-4aa3-a597-a8b0f7bafd1a"
+    },
+    {
+      "kind": "intervalo invertido CANCELADO",
+      "id": "b1289702-102d-4795-bcd8-e61178e78106"
+    }
+  ],
+  "summary": {
+    "passed": 9,
+    "failed": 3
+  }
+}

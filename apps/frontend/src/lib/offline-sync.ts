@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 export interface OfflineProntuario {
   id: string;
+  authorId?: string;
   pacienteId: string;
   queixaPrincipal?: string;
   objetivosSessao?: string;
@@ -16,53 +17,76 @@ export interface OfflineProntuario {
   profissional?: string;
 }
 
-export function getOfflineProntuarios(): OfflineProntuario[] {
+let syncInProgress = false;
+
+function getStorageKey(userId?: string): string {
+  const effectiveUser =
+    userId ||
+    (typeof window !== "undefined" ? localStorage.getItem("userId") || "" : "");
+  return effectiveUser ? `offline_prontuarios:${effectiveUser}` : "offline_prontuarios";
+}
+
+export function getOfflineProntuarios(userId?: string): OfflineProntuario[] {
   if (typeof window === "undefined") return [];
-  const stored = localStorage.getItem("offline_prontuarios");
+  const stored = localStorage.getItem(getStorageKey(userId));
   try {
     const parsed = stored ? JSON.parse(stored) : [];
     return Array.isArray(parsed) ? parsed : [];
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
-export function saveOfflineProntuario(pr: OfflineProntuario) {
+export function saveOfflineProntuario(pr: OfflineProntuario, userId?: string) {
   if (typeof window === "undefined") return;
-  const list = getOfflineProntuarios();
-  list.push(pr);
-  localStorage.setItem("offline_prontuarios", JSON.stringify(list));
+  const effectiveUser = userId || localStorage.getItem("userId") || pr.authorId || "";
+  const key = getStorageKey(effectiveUser);
+  const list = getOfflineProntuarios(effectiveUser);
+  if (!list.some((existing) => existing.id === pr.id)) {
+    list.push({ ...pr, authorId: effectiveUser || undefined });
+    localStorage.setItem(key, JSON.stringify(list));
+  }
 }
 
-export async function syncOfflineProntuarios(): Promise<number> {
-  const list = getOfflineProntuarios();
-  if (list.length === 0) return 0;
+export async function syncOfflineProntuarios(userId?: string): Promise<number> {
+  if (typeof window === "undefined" || syncInProgress) return 0;
+  const effectiveUser = userId || localStorage.getItem("userId") || "";
+  const key = getStorageKey(effectiveUser);
+  const snapshot = getOfflineProntuarios(effectiveUser);
+  if (snapshot.length === 0) return 0;
 
-  toast.info(`Conexão reestabelecida. Sincronizando ${list.length} evolução(ões) salvas offline...`);
-  
-  let successCount = 0;
-  const remaining: OfflineProntuario[] = [];
+  syncInProgress = true;
+  toast.info(`Conexão reestabelecida. Sincronizando ${snapshot.length} evolução(ões) salvas offline...`);
 
-  for (const item of list) {
-    try {
-      // Remove aux fields that backend doesn't expect
-      const { id, pacienteNome, profissional, ...payload } = item;
-      await api.post("/prontuarios", payload);
-      successCount++;
-    } catch (err) {
-      console.error(`Erro ao sincronizar evolução offline para o paciente ${item.pacienteNome}:`, err);
-      remaining.push(item);
+  const syncedIds = new Set<string>();
+  let failedCount = 0;
+
+  try {
+    for (const item of snapshot) {
+      try {
+        const { id, authorId, pacienteNome, profissional, ...payload } = item;
+        await api.post("/prontuarios", payload);
+        syncedIds.add(id);
+      } catch (err) {
+        console.error(`Erro ao sincronizar evolução offline para o paciente ${item.pacienteNome}:`, err);
+        failedCount++;
+      }
     }
-  }
 
-  if (typeof window !== "undefined") {
-    localStorage.setItem("offline_prontuarios", JSON.stringify(remaining));
-  }
+    // Re-lê a fila atual para não sobrescrever rascunhos criados durante o envio (A16)
+    const latest = getOfflineProntuarios(effectiveUser);
+    const remaining = latest.filter((item) => !syncedIds.has(item.id));
+    localStorage.setItem(key, JSON.stringify(remaining));
 
-  if (successCount > 0) {
-    toast.success(`${successCount} evolução(ões) sincronizada(s) com o servidor com sucesso!`);
-  }
-  if (remaining.length > 0) {
-    toast.warning(`${remaining.length} evolução(ões) falharam no envio e serão mantidas localmente.`);
-  }
+    if (syncedIds.size > 0) {
+      toast.success(`${syncedIds.size} evolução(ões) sincronizada(s) com o servidor com sucesso!`);
+    }
+    if (failedCount > 0) {
+      toast.warning(`${failedCount} evolução(ões) falharam no envio e serão mantidas localmente.`);
+    }
 
-  return successCount;
+    return syncedIds.size;
+  } finally {
+    syncInProgress = false;
+  }
 }

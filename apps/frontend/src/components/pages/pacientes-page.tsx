@@ -25,6 +25,7 @@ export function PacientesPage() {
     null,
   );
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+  const [canCreate, setCanCreate] = useState(false);
 
   const loadPacientes = async () => {
     setLoading(true);
@@ -54,6 +55,7 @@ export function PacientesPage() {
 
   useEffect(() => {
     loadPacientes();
+    api.get('/auth/me').then(({ data }) => setCanCreate(['ADMINISTRADOR', 'DIRETOR', 'COORDENADOR', 'RECEPCAO'].includes(data.perfil))).catch(() => setCanCreate(false));
   }, []);
 
   const handleCreatePaciente = async (
@@ -110,7 +112,7 @@ export function PacientesPage() {
           </p>
         </div>
 
-        <motion.button
+        {canCreate && <motion.button
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setIsNewModalOpen(true)}
@@ -118,7 +120,7 @@ export function PacientesPage() {
         >
           <Plus className="h-4 w-4" />
           <span>Cadastrar Criança</span>
-        </motion.button>
+        </motion.button>}
       </div>
 
       {/* Filtros e Busca */}
@@ -199,6 +201,7 @@ export function PacientesPage() {
       {/* Detalhes do Paciente (Drawer Lateral) */}
       <PacienteDetailsDrawer
         selectedPaciente={selectedPaciente}
+        canManageContracts={canCreate}
         onClose={() => setSelectedPaciente(null)}
       />
 

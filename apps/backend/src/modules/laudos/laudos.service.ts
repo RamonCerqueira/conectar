@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ClinicalUser, patientRelationScope } from '../auth/clinical-access';
 
 @Injectable()
 export class LaudosService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll() {
+  async findAll(user?: ClinicalUser) {
     return this.prisma.laudo.findMany({
+      where: patientRelationScope(user),
       include: {
         paciente: true,
         modelo: true,

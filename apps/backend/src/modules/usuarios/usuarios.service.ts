@@ -53,7 +53,11 @@ export class UsuariosService {
     salarioBase: number; cargaHoraria: string; chavePix: string;
   }>) {
     await this.findOne(id);
-    return this.prisma.usuario.update({ where: { id }, data, omit: { senha: true } });
+    return this.prisma.$transaction(async tx => {
+      const user = await tx.usuario.update({ where: { id }, data, omit: { senha: true } });
+      if (data.ativo === false) await tx.refreshToken.deleteMany({ where: { usuarioId: id } });
+      return user;
+    });
   }
 
   async changePassword(id: string, novaSenha: string, senhaAtual?: string, requireCurrent = false) {
@@ -63,12 +67,18 @@ export class UsuariosService {
       if (!user || !senhaAtual || !await bcrypt.compare(senhaAtual,user.senha)) throw new UnauthorizedException('Senha atual incorreta.');
     }
     const hash = await bcrypt.hash(novaSenha, parseInt(process.env.BCRYPT_ROUNDS || '12'));
-    await this.prisma.usuario.update({ where: { id }, data: { senha: hash } });
+    await this.prisma.$transaction(async tx => {
+      await tx.usuario.update({ where: { id }, data: { senha: hash } });
+      await tx.refreshToken.deleteMany({ where: { usuarioId: id } });
+    });
     return { message: 'Senha alterada com sucesso' };
   }
 
   async remove(id: string) {
     await this.findOne(id);
-    await this.prisma.usuario.update({ where: { id }, data: { ativo: false } });
+    await this.prisma.$transaction(async tx => {
+      await tx.usuario.update({ where: { id }, data: { ativo: false } });
+      await tx.refreshToken.deleteMany({ where: { usuarioId: id } });
+    });
   }
 }

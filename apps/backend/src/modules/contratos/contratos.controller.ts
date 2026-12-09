@@ -1,9 +1,18 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, UploadedFile, UseInterceptors, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
-import { extname, join } from 'path';
+import { extname, resolve } from 'path';
+import { existsSync, mkdirSync } from 'fs';
 import { ContratosService } from './contratos.service';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { ClinicalUser } from '../auth/clinical-access';
+
+function getContratosDir() {
+  const dir = resolve(process.cwd(), process.env.STORAGE_PATH || './storage', 'contratos');
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  return dir;
+}
 
 @ApiTags('contratos')
 @ApiBearerAuth()
@@ -17,7 +26,7 @@ export class ContratosController {
   @UseInterceptors(
     FileInterceptor('file', {
       storage: diskStorage({
-        destination: join(process.cwd(), 'storage/contratos'),
+        destination: (req, file, cb) => cb(null, getContratosDir()),
         filename: (req, file, cb) => {
           const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
           cb(null, `contrato-${req.params.id}-${uniqueSuffix}${extname(file.originalname)}`);
@@ -36,13 +45,14 @@ export class ContratosController {
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,
   ) {
+    if (!file) throw new BadRequestException('Nenhum PDF enviado.');
     const caminho = `/storage/contratos/${file.filename}`;
     return this.contratosService.updateCaminho(id, caminho);
   }
 
   @Get()
-  findAll() {
-    return this.contratosService.findAll();
+  findAll(@CurrentUser() user: ClinicalUser) {
+    return this.contratosService.findAll(user);
   }
 
   @Get('paciente/:id')
@@ -67,7 +77,7 @@ export class ContratosController {
   @UseInterceptors(
     FileInterceptor('file', {
       storage: diskStorage({
-        destination: join(process.cwd(), 'storage/contratos'),
+        destination: (req, file, cb) => cb(null, getContratosDir()),
         filename: (req, file, cb) => {
           const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
           cb(null, `modelo-${req.params.id}-${uniqueSuffix}${extname(file.originalname)}`);
@@ -86,6 +96,7 @@ export class ContratosController {
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,
   ) {
+    if (!file) throw new BadRequestException('Nenhum PDF enviado.');
     const arquivoUrl = `/storage/contratos/${file.filename}`;
     return this.contratosService.updateModeloArquivoUrl(id, arquivoUrl);
   }

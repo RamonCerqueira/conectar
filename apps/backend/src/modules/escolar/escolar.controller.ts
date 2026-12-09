@@ -1,6 +1,8 @@
 import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { EscolarService } from './escolar.service';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { ClinicalUser } from '../auth/clinical-access';
 
 @ApiTags('escolar')
 @ApiBearerAuth()
@@ -9,8 +11,8 @@ export class EscolarController {
   constructor(private readonly escolarService: EscolarService) {}
 
   @Get()
-  findAll() {
-    return this.escolarService.findAll();
+  findAll(@CurrentUser() user: ClinicalUser) {
+    return this.escolarService.findAll(user);
   }
 
   @Get('paciente/:id')

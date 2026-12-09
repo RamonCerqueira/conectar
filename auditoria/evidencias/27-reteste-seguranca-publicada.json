@@ -1,0 +1,436 @@
+{
+  "tag": "TESTE-RELEASE-20261208-202246",
+  "checks": [
+    {
+      "test": "POST /auth/login",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Ramon mantém perfil administrativo",
+      "passed": true
+    },
+    {
+      "test": "POST /usuarios",
+      "passed": true,
+      "http": 201,
+      "expected": 201
+    },
+    {
+      "test": "POST /auth/login",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "POST /profissionais",
+      "passed": true,
+      "http": 201,
+      "expected": 201
+    },
+    {
+      "test": "GET /usuarios/54363f1c-f173-43a6-8e65-e2d76e924962",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Perfil correto para PSICOLOGO",
+      "passed": true
+    },
+    {
+      "test": "POST /auth/login",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Senha individual autentica PSICOLOGO",
+      "passed": true
+    },
+    {
+      "test": "POST /profissionais",
+      "passed": true,
+      "http": 201,
+      "expected": 201
+    },
+    {
+      "test": "GET /usuarios/06d13a19-f30e-4f8a-af0e-294edf219456",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Perfil correto para FONOAUDIOLOGO",
+      "passed": true
+    },
+    {
+      "test": "POST /auth/login",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Senha individual autentica FONOAUDIOLOGO",
+      "passed": true
+    },
+    {
+      "test": "POST /profissionais",
+      "passed": true,
+      "http": 201,
+      "expected": 201
+    },
+    {
+      "test": "GET /usuarios/81fe18da-6542-4a70-b659-7af21c2be70c",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Perfil correto para PSICOPEDAGOGO",
+      "passed": true
+    },
+    {
+      "test": "POST /profissionais",
+      "passed": true,
+      "http": 201,
+      "expected": 201
+    },
+    {
+      "test": "GET /usuarios/06e674fe-46d1-4bf9-8851-693d47ac2850",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Perfil correto para NEUROPSICÓLOGO",
+      "passed": true
+    },
+    {
+      "test": "POST /profissionais",
+      "passed": true,
+      "http": 201,
+      "expected": 201
+    },
+    {
+      "test": "GET /usuarios/6dd9fb60-22f3-49b6-8ce2-5e96ca2ffe32",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Perfil correto para TERAPEUTA_OCUPACIONAL",
+      "passed": true
+    },
+    {
+      "test": "POST /profissionais",
+      "passed": true,
+      "http": 201,
+      "expected": 201
+    },
+    {
+      "test": "GET /usuarios/13ca2db8-42d6-4020-a7b7-f42dbfa0295f",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Perfil correto para PEDAGOGO",
+      "passed": true
+    },
+    {
+      "test": "POST /profissionais",
+      "passed": true,
+      "http": 400,
+      "expected": 400
+    },
+    {
+      "test": "POST /profissionais",
+      "passed": true,
+      "http": 400,
+      "expected": 400
+    },
+    {
+      "test": "POST /pacientes",
+      "passed": true,
+      "http": 201,
+      "expected": 201
+    },
+    {
+      "test": "POST /pacientes",
+      "passed": true,
+      "http": 201,
+      "expected": 201
+    },
+    {
+      "test": "GET /pacientes/e297c7e1-0bd7-40ec-8041-297a14889383",
+      "passed": true,
+      "http": 403,
+      "expected": 403
+    },
+    {
+      "test": "GET /prontuarios/paciente/e297c7e1-0bd7-40ec-8041-297a14889383",
+      "passed": true,
+      "http": 403,
+      "expected": 403
+    },
+    {
+      "test": "POST /agenda",
+      "passed": true,
+      "http": 201,
+      "expected": 201
+    },
+    {
+      "test": "POST /agenda",
+      "passed": true,
+      "http": 201,
+      "expected": 201
+    },
+    {
+      "test": "POST /agenda",
+      "passed": true,
+      "http": 201,
+      "expected": 201
+    },
+    {
+      "test": "GET /pacientes/e297c7e1-0bd7-40ec-8041-297a14889383",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "GET /pacientes/e297c7e1-0bd7-40ec-8041-297a14889383",
+      "passed": true,
+      "http": 403,
+      "expected": 403
+    },
+    {
+      "test": "GET /pacientes/4aed312b-0d47-422e-a8a0-0d58a9cb1cc1",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "GET /pacientes/4aed312b-0d47-422e-a8a0-0d58a9cb1cc1",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "POST /prontuarios",
+      "passed": true,
+      "http": 201,
+      "expected": 201
+    },
+    {
+      "test": "GET /prontuarios/4fa4ad6e-a586-4795-b658-b84af4f3a7be",
+      "passed": true,
+      "http": 403,
+      "expected": 403
+    },
+    {
+      "test": "GET /prontuarios/4fa4ad6e-a586-4795-b658-b84af4f3a7be",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "PUT /prontuarios/4fa4ad6e-a586-4795-b658-b84af4f3a7be",
+      "passed": true,
+      "http": 403,
+      "expected": 403
+    },
+    {
+      "test": "GET /prontuarios/4fa4ad6e-a586-4795-b658-b84af4f3a7be",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Tentativa alheia não altera conteúdo",
+      "passed": true
+    },
+    {
+      "test": "PUT /prontuarios/4fa4ad6e-a586-4795-b658-b84af4f3a7be",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "PUT /profissionais/f70d698a-87f1-41ef-9725-dc346f48197c",
+      "passed": true,
+      "http": 403,
+      "expected": 403
+    },
+    {
+      "test": "PUT /profissionais/f70d698a-87f1-41ef-9725-dc346f48197c",
+      "passed": true,
+      "http": 400,
+      "expected": 400
+    },
+    {
+      "test": "GET /audit",
+      "passed": true,
+      "http": 403,
+      "expected": 403
+    },
+    {
+      "test": "POST /audit",
+      "passed": true,
+      "http": 404,
+      "expected": 404
+    },
+    {
+      "test": "GET /pacientes?limit=100",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Listagem respeita vínculo e total",
+      "passed": true
+    },
+    {
+      "test": "GET /pacientes?limit=100",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Listagem respeita vínculo e total",
+      "passed": true
+    },
+    {
+      "test": "PUT /pacientes/e297c7e1-0bd7-40ec-8041-297a14889383",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "GET /pacientes/e297c7e1-0bd7-40ec-8041-297a14889383",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Responsável persiste com mesmo ID",
+      "passed": true
+    },
+    {
+      "test": "Diagnóstico persiste após recarregar",
+      "passed": true
+    },
+    {
+      "test": "GET /pacientes/e297c7e1-0bd7-40ec-8041-297a14889383/financeiro",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Sem cobrança de teste",
+      "passed": true
+    },
+    {
+      "test": "GET /pacientes/4aed312b-0d47-422e-a8a0-0d58a9cb1cc1/financeiro",
+      "passed": true,
+      "http": 200,
+      "expected": 200
+    },
+    {
+      "test": "Sem cobrança de teste",
+      "passed": true
+    },
+    {
+      "test": "Inativar conta sintética 45593d00-25f6-4163-82d8-b9c523fd52ed",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar conta sintética 54363f1c-f173-43a6-8e65-e2d76e924962",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar conta sintética 06d13a19-f30e-4f8a-af0e-294edf219456",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar conta sintética 81fe18da-6542-4a70-b659-7af21c2be70c",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar conta sintética 06e674fe-46d1-4bf9-8851-693d47ac2850",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar conta sintética 6dd9fb60-22f3-49b6-8ce2-5e96ca2ffe32",
+      "passed": true,
+      "http": 204
+    },
+    {
+      "test": "Inativar conta sintética 13ca2db8-42d6-4020-a7b7-f42dbfa0295f",
+      "passed": true,
+      "http": 204
+    }
+  ],
+  "records": [
+    {
+      "type": "PSICOLOGO",
+      "id": "f70d698a-87f1-41ef-9725-dc346f48197c",
+      "usuarioId": "54363f1c-f173-43a6-8e65-e2d76e924962"
+    },
+    {
+      "type": "FONOAUDIOLOGO",
+      "id": "c6370eaf-e9a3-49f5-b236-b3cc0dc7dd3e",
+      "usuarioId": "06d13a19-f30e-4f8a-af0e-294edf219456"
+    },
+    {
+      "type": "PSICOPEDAGOGO",
+      "id": "fea216cf-23d9-4003-a4e1-cf5967d48c22",
+      "usuarioId": "81fe18da-6542-4a70-b659-7af21c2be70c"
+    },
+    {
+      "type": "NEUROPSICÓLOGO",
+      "id": "79ed5af8-1c62-40fc-a3a8-0d6b479d5ce9",
+      "usuarioId": "06e674fe-46d1-4bf9-8851-693d47ac2850"
+    },
+    {
+      "type": "TERAPEUTA_OCUPACIONAL",
+      "id": "23e4c889-d141-4480-9a8c-2bd3a90a34dc",
+      "usuarioId": "6dd9fb60-22f3-49b6-8ce2-5e96ca2ffe32"
+    },
+    {
+      "type": "PEDAGOGO",
+      "id": "efd95b21-0bab-4a66-84da-9c4d50208165",
+      "usuarioId": "13ca2db8-42d6-4020-a7b7-f42dbfa0295f"
+    },
+    {
+      "type": "paciente",
+      "id": "e297c7e1-0bd7-40ec-8041-297a14889383"
+    },
+    {
+      "type": "paciente",
+      "id": "4aed312b-0d47-422e-a8a0-0d58a9cb1cc1"
+    },
+    {
+      "type": "agendamento",
+      "id": "28494f7d-2818-4bef-a912-4bb480cdf14e"
+    },
+    {
+      "type": "agendamento",
+      "id": "e3fc7478-5805-4b8d-ad91-f3d7fe5f7c89"
+    },
+    {
+      "type": "agendamento",
+      "id": "10e35205-d258-4c57-ae30-0736230a186e"
+    }
+  ],
+  "summary": {
+    "passed": 69,
+    "failed": 0
+  }
+}

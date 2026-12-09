@@ -1,6 +1,8 @@
 import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { LaudosService } from './laudos.service';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { ClinicalUser } from '../auth/clinical-access';
 
 @ApiTags('laudos')
 @ApiBearerAuth()
@@ -9,8 +11,8 @@ export class LaudosController {
   constructor(private readonly laudosService: LaudosService) {}
 
   @Get()
-  findAll() {
-    return this.laudosService.findAll();
+  findAll(@CurrentUser() user: ClinicalUser) {
+    return this.laudosService.findAll(user);
   }
 
   @Get('paciente/:id')

@@ -8,6 +8,8 @@ import { CreateAgendamentoDto } from './dto/create-agendamento.dto';
 import { CreateListaEsperaDto } from './dto/create-lista-espera.dto';
 import { UpdateAgendamentoDto } from './dto/update-agendamento.dto';
 import { AgendaQueryDto } from './dto/agenda-query.dto';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { ClinicalUser } from '../auth/clinical-access';
 
 @ApiTags('agenda')
 @ApiBearerAuth()
@@ -23,8 +25,8 @@ export class AgendaController {
 
   @Get()
   @ApiOperation({ summary: 'Listar agendamentos por período/profissional/paciente' })
-  findAll(@Query() query: AgendaQueryDto) {
-    return this.agendaService.findAll(query);
+  findAll(@Query() query: AgendaQueryDto, @CurrentUser() user: ClinicalUser) {
+    return this.agendaService.findAll(query, user);
   }
 
   @Get('disponibilidade')
@@ -46,9 +48,23 @@ export class AgendaController {
   @ApiOperation({ summary: 'Atualizar status do agendamento (confirmar/cancelar/presente)' })
   updateStatus(
     @Param('id') id: string,
-    @Body() body: { status: string; justificativa?: string },
+    @Body() body: {
+      status: string;
+      justificativa?: string;
+      pagoNaRecepcao?: boolean;
+      valorPago?: number;
+      formaPagamento?: string;
+      contaCaixa?: string;
+    },
+    @CurrentUser() user: ClinicalUser,
   ) {
-    return this.agendaService.updateStatus(id, body.status, body.justificativa);
+    return this.agendaService.updateStatus(id, body.status, body.justificativa, {
+      pagoNaRecepcao: body.pagoNaRecepcao,
+      valorPago: body.valorPago,
+      formaPagamento: body.formaPagamento,
+      contaCaixa: body.contaCaixa,
+      userPerfil: user?.perfil,
+    });
   }
 
   @Post('checkin-qrcode')

@@ -55,7 +55,7 @@ export function IaPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    api.get("/pacientes")
+    api.get("/pacientes", { params: { limit: 200 } })
       .then((res) => {
         const data = Array.isArray(res.data) ? res.data : (res.data?.data || []);
         if (data.length > 0) {

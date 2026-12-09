@@ -23,6 +23,8 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ['error', 'warn', 'log'],
   });
+  // Nginx acessa o backend por localhost; outros proxies não são confiáveis.
+  app.set('trust proxy', 'loopback');
 
   // ─── Segurança ───────────────────────────────────────────────
   app.use(helmet({
@@ -72,7 +74,7 @@ async function bootstrap() {
   );
 
   // ─── Swagger ─────────────────────────────────────────────────
-  if (process.env.NODE_ENV !== 'production') {
+  if (process.env.NODE_ENV !== 'production' || process.env.SWAGGER_ENABLED === 'true') {
     const config = new DocumentBuilder()
       .setTitle('Instituto Conectar — API')
       .setDescription('API do sistema de gestão clínica')
@@ -97,7 +99,7 @@ async function bootstrap() {
 
   // ─── Start ───────────────────────────────────────────────────
   const port = process.env.BACKEND_PORT || 5101;
-  await app.listen(port);
+  await app.listen(port, process.env.HOST || '127.0.0.1');
   console.log(`\n🏥 Instituto Conectar API rodando em: http://localhost:${port}/api`);
   console.log(`📖 Swagger disponível em: http://localhost:${port}/api/docs\n`);
 }

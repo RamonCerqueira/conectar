@@ -198,25 +198,13 @@ export function AgendaPage() {
   const handleConfirmPago = async () => {
     if (!checkoutSlot) return;
     try {
-      // 1. Create paid transaction in the finance ledger first
-      const payload = {
-        tipo: "RECEITA",
-        descricao: `[Consulta] Atendimento - ${checkoutSlot.slot?.paciente || "Paciente"}`,
-        valor: parseFloat(checkoutValor),
-        formaPagamento: checkoutForma,
-        status: "PAGO",
-        vencimento: new Date().toISOString(),
-        pagamento: new Date().toISOString(),
-        pacienteId: checkoutSlot.raw?.pacienteId || null,
-        observacoes: `Consulta particular paga na recepção. Agendamento Ref: ${checkoutSlot.id}`,
-        contaCaixa: checkoutConta,
-      };
-
-      await api.post("/financeiro", payload);
-
-      // 2. Set attendance status to PRESENTE
+      // R06 + A12: Registra presença e pagamento na recepção em uma única operação atômica
       await api.patch(`/agenda/${checkoutSlot.id}/status`, {
         status: "PRESENTE",
+        pagoNaRecepcao: true,
+        valorPago: parseFloat(checkoutValor),
+        formaPagamento: checkoutForma,
+        contaCaixa: checkoutConta,
       });
 
       toast.success("Pagamento recebido com sucesso e presença registrada!");

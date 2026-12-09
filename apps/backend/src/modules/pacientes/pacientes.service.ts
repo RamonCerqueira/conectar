@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreatePacienteDto } from './dto/create-paciente.dto';
 import { UpdatePacienteDto } from './dto/update-paciente.dto';
 import { ListarPacientesQueryDto } from './dto/listar-pacientes.dto';
 import { Prisma } from '@prisma/client';
+import { ClinicalUser, linkedPatientWhere, isRestrictedClinician } from '../auth/clinical-access';
 
 @Injectable()
 export class PacientesService {
@@ -30,7 +31,7 @@ export class PacientesService {
     });
   }
 
-  async findAll(query: ListarPacientesQueryDto) {
+  async findAll(query: ListarPacientesQueryDto, user?: ClinicalUser) {
     const {
       busca,
       status,
@@ -42,6 +43,7 @@ export class PacientesService {
     const skip = (page - 1) * limit;
 
     const where: Prisma.PacienteWhereInput = {
+      ...(isRestrictedClinician(user) && { AND: [linkedPatientWhere(user)] }),
       ativo: true,
       ...(status && { status }),
       ...(busca && {
@@ -127,18 +129,75 @@ export class PacientesService {
   }
 
   async update(id: string, dto: UpdatePacienteDto) {
-    await this.findOne(id);
     const { responsaveis, diagnosticos, ...dados } = dto;
+    // Coleções são mescladas: omissão/array vazio nunca apaga familiares nem seus acessos.
+    return this.prisma.$transaction(async tx => {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM pacientes WHERE id = ${id} FOR UPDATE`;
+      if (!locked.length) throw new NotFoundException(`Paciente ${id} não encontrado`);
 
-    return this.prisma.paciente.update({
-      where: { id },
-      data: {
-        ...dados,
-        ...(dados.dataNascimento && {
-          dataNascimento: new Date(dados.dataNascimento),
-        }),
-      },
-      include: { responsaveis: { omit: { senhaPortal: true } }, diagnosticos: true },
+      if (responsaveis !== undefined) {
+        const current = await tx.responsavel.findMany({ where: { pacienteId: id } });
+        const used = new Set<string>();
+        if (responsaveis.filter(item => item.isPrincipal === true).length > 1) {
+          throw new BadRequestException('Selecione somente um responsável principal.');
+        }
+        if (responsaveis.some(item => item.isPrincipal === true)) {
+          await tx.responsavel.updateMany({ where: { pacienteId: id }, data: { isPrincipal: false } });
+        }
+        for (const item of responsaveis) {
+          const { id: childId, ...values } = item;
+          const candidates = childId ? current.filter(row => row.id === childId) : current.filter(row =>
+            (values.cpf && row.cpf === values.cpf) ||
+            (values.email && row.email?.toLowerCase() === values.email.toLowerCase()) ||
+            (!values.cpf && !values.email && row.nome === values.nome && row.grauParent === values.grauParent));
+          if ((childId && candidates.length !== 1) || candidates.length > 1) {
+            throw new BadRequestException('Responsável não pertence ao paciente ou identificação ambígua. Informe o ID correto.');
+          }
+          const existing = candidates[0];
+          if (existing) {
+            if (used.has(existing.id)) throw new BadRequestException('Responsável duplicado na atualização.');
+            used.add(existing.id);
+            await tx.responsavel.update({ where: { id: existing.id }, data: values });
+          } else {
+            if (current.length >= 5) throw new BadRequestException('O paciente pode ter no máximo cinco responsáveis.');
+            const created = await tx.responsavel.create({ data: { ...values, pacienteId: id } });
+            current.push(created);
+            used.add(created.id);
+          }
+        }
+      }
+
+      if (diagnosticos !== undefined) {
+        const current = await tx.diagnostico.findMany({ where: { pacienteId: id } });
+        const used = new Set<string>();
+        for (const item of diagnosticos) {
+          const { id: childId, ...values } = item;
+          const candidates = childId ? current.filter(row => row.id === childId) : current.filter(row =>
+            values.cid ? row.cid === values.cid : row.descricao === values.descricao);
+          if ((childId && candidates.length !== 1) || candidates.length > 1) {
+            throw new BadRequestException('Diagnóstico não pertence ao paciente ou identificação ambígua. Informe o ID correto.');
+          }
+          const existing = candidates[0];
+          if (existing) {
+            if (used.has(existing.id)) throw new BadRequestException('Diagnóstico duplicado na atualização.');
+            used.add(existing.id);
+            await tx.diagnostico.update({ where: { id: existing.id }, data: values });
+          } else {
+            const created = await tx.diagnostico.create({ data: { ...values, pacienteId: id } });
+            current.push(created);
+            used.add(created.id);
+          }
+        }
+      }
+
+      return tx.paciente.update({
+        where: { id },
+        data: {
+          ...dados,
+          ...(dados.dataNascimento && { dataNascimento: new Date(dados.dataNascimento) }),
+        },
+        include: { responsaveis: { omit: { senhaPortal: true } }, diagnosticos: true },
+      });
     });
   }
 

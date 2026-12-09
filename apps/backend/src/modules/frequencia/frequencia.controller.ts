@@ -1,6 +1,8 @@
 import { Controller, Get, Post, Put, Body, Param } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { FrequenciaService } from './frequencia.service';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { ClinicalUser } from '../auth/clinical-access';
 
 @ApiTags('frequencia')
 @ApiBearerAuth()
@@ -9,8 +11,8 @@ export class FrequenciaController {
   constructor(private readonly frequenciaService: FrequenciaService) {}
 
   @Get()
-  findAll() {
-    return this.frequenciaService.findAll();
+  findAll(@CurrentUser() user: ClinicalUser) {
+    return this.frequenciaService.findAll(user);
   }
 
   @Get('paciente/:id')
