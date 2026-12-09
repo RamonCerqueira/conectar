@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { User, Lock, Mail, Shield, CheckCircle, AlertTriangle, Eye, EyeOff, FileText, Download } from "lucide-react";
+import { User, Lock, Mail, Shield, CheckCircle, AlertTriangle, Eye, EyeOff, FileText, Download, DollarSign } from "lucide-react";
 import { motion } from "framer-motion";
 import { downloadDocument } from "@/lib/private-download";
 import { api } from "@/lib/api";
@@ -9,9 +9,11 @@ import { toast } from "sonner";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
 export function PerfilPage() {
-  const [activeTab, setActiveTab] = useState<"dados" | "senha" | "holerites">("dados");
+  const [activeTab, setActiveTab] = useState<"dados" | "senha" | "holerites" | "repasses">("dados");
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<any>(null);
+  const [repassesData, setRepassesData] = useState<any>(null);
+  const [repassesLoading, setRepassesLoading] = useState(false);
   
   // Form personal data state
   const [nome, setNome] = useState("");
@@ -38,6 +40,9 @@ export function PerfilPage() {
       setUser(res.data);
       setNome(res.data.nome || "");
       setFoto(res.data.foto || "");
+      if (res.data?.precisaTrocarSenha) {
+        setActiveTab("senha");
+      }
     } catch (err) {
       console.error(err);
       toast.error("Erro ao carregar os dados do seu perfil.");
@@ -63,9 +68,25 @@ export function PerfilPage() {
     fetchProfile();
   }, []);
 
+  const fetchMyRepasses = async () => {
+    setRepassesLoading(true);
+    try {
+      const res = await api.get("/financeiro/meus-repasses");
+      setRepassesData(res.data);
+    } catch (err) {
+      console.error(err);
+      toast.error("Erro ao carregar seu resumo de atendimentos e repasses.");
+    } finally {
+      setRepassesLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (activeTab === "holerites") {
       fetchMySlips();
+    }
+    if (activeTab === "repasses") {
+      fetchMyRepasses();
     }
   }, [activeTab]);
 
@@ -111,14 +132,15 @@ export function PerfilPage() {
       return;
     }
 
-    if (novaSenha.length < 6) {
-      toast.error("A nova senha deve ter pelo menos 6 caracteres.");
+    if (novaSenha.length < 8) {
+      toast.error("A nova senha deve ter pelo menos 8 caracteres.");
       return;
     }
 
     try {
       await api.put(`/usuarios/${user.id}/senha`, { novaSenha, senhaAtual });
       toast.success("Senha alterada com sucesso!");
+      setUser((prev: any) => (prev ? { ...prev, precisaTrocarSenha: false } : prev));
       setSenhaAtual("");
       setNovaSenha("");
       setConfirmarSenha("");
@@ -246,11 +268,33 @@ export function PerfilPage() {
               <FileText className="h-4 w-4 shrink-0" />
               <span>Meus Contracheques</span>
             </button>
+
+            <button
+              onClick={() => setActiveTab("repasses")}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer text-left",
+                activeTab === "repasses"
+                  ? "gradient-primary text-white"
+                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+              )}
+            >
+              <DollarSign className="h-4 w-4 shrink-0" />
+              <span>Meus Repasses</span>
+            </button>
           </div>
         </div>
 
         {/* Right Card: Content Form */}
         <div className="md:col-span-3">
+          {user?.precisaTrocarSenha && (
+            <div className="mb-4 p-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200 flex items-start gap-3 text-xs">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold">Troca obrigatória de senha no primeiro acesso</p>
+                <p>Por segurança, defina sua senha pessoal (mínimo de 8 caracteres) abaixo para liberar todo o sistema.</p>
+              </div>
+            </div>
+          )}
           <div 
             className="p-6 rounded-2xl border bg-card text-xs space-y-6"
             style={{ borderColor: "hsl(var(--border))" }}
@@ -429,6 +473,73 @@ export function PerfilPage() {
                       </tbody>
                     </table>
                   </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "repasses" && (
+              <div className="space-y-4">
+                <div className="border-b border-[hsl(var(--border))] pb-3">
+                  <h2 className="text-sm font-bold">Meus Atendimentos &amp; Previsão de Repasse</h2>
+                  <p className="text-muted-foreground text-xs">
+                    Resumo individual das sessões realizadas neste mês (somente seus atendimentos).
+                  </p>
+                </div>
+
+                {repassesLoading ? (
+                  <p className="text-xs text-muted-foreground py-6 text-center">Carregando extrato…</p>
+                ) : !repassesData?.possuiPerfilClinico ? (
+                  <p className="text-xs text-muted-foreground py-6 text-center">
+                    Este resumo é exibido apenas para contas com perfil de profissional clínico.
+                  </p>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="p-4 rounded-xl border bg-muted/30">
+                        <p className="text-[10px] uppercase font-semibold text-muted-foreground">Sessões Realizadas ({repassesData.mes})</p>
+                        <p className="text-xl font-bold mt-1">{repassesData.totalSessoes}</p>
+                      </div>
+                      <div className="p-4 rounded-xl border bg-muted/30">
+                        <p className="text-[10px] uppercase font-semibold text-muted-foreground">Comissão Configurada</p>
+                        <p className="text-xl font-bold mt-1">{repassesData.comissaoPorcentagem}%</p>
+                      </div>
+                      <div className="p-4 rounded-xl border bg-emerald-500/10 border-emerald-500/20">
+                        <p className="text-[10px] uppercase font-semibold text-emerald-700 dark:text-emerald-300">Previsão de Repasse</p>
+                        <p className="text-xl font-bold text-emerald-700 dark:text-emerald-300 mt-1">
+                          {formatCurrency(repassesData.previsaoRepasse || 0)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {repassesData.atendimentos?.length > 0 ? (
+                      <div className="overflow-x-auto border rounded-xl">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-muted/40 border-b">
+                            <tr>
+                              <th className="p-3">Data</th>
+                              <th className="p-3">Paciente</th>
+                              <th className="p-3 text-right">Repasse Estimado</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y">
+                            {repassesData.atendimentos.map((at: any) => (
+                              <tr key={at.id}>
+                                <td className="p-3">{formatDate(at.data)}</td>
+                                <td className="p-3 font-medium">{at.paciente}</td>
+                                <td className="p-3 text-right font-bold text-emerald-600">
+                                  {formatCurrency(at.repasseEstimado || 0)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground py-4 text-center">
+                        Nenhum atendimento concluído registrado neste mês.
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
             )}

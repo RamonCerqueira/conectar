@@ -54,7 +54,10 @@ const mockPrisma = {
   },
   arquivo: { findMany: async () => [] },
   contrato: { findMany: async () => [] },
-  laudo: { findMany: async () => [] },
+  laudo: {
+    findMany: async () => [],
+    findUnique: async ({ where }) => (where.id === 'laudo-vinc' ? { pacienteId: LINKED_PATIENT } : { pacienteId: OTHER_PATIENT }),
+  },
   lancamento: { findMany: async () => [] },
 };
 
@@ -158,7 +161,17 @@ async function main() {
     await check(`CLINICO[${perfil}] bloqueado em DELETE /materiais/:id`, clinician, 'DELETE', '/api/materiais/m-1', 403);
     await check(`CLINICO[${perfil}] edita própria evolução`, clinician, 'PUT', '/api/prontuarios/pront-proprio', 200, { observacoes: 'ok' });
     await check(`CLINICO[${perfil}] bloqueado ao editar evolução de colega`, clinician, 'PUT', '/api/prontuarios/pront-colega', 403, { observacoes: 'x' });
+    await check(`CLINICO[${perfil}] acessa meus-repasses`, clinician, 'GET', '/api/financeiro/meus-repasses', 200);
+    await check(`CLINICO[${perfil}] acessa dossiê PDF de paciente vinculado`, clinician, 'GET', `/api/pacientes/${LINKED_PATIENT}/dossie-pdf`, 200);
+    await check(`CLINICO[${perfil}] bloqueado em dossiê PDF de paciente alheio`, clinician, 'GET', `/api/pacientes/${OTHER_PATIENT}/dossie-pdf`, 403);
+    await check(`CLINICO[${perfil}] acessa laudo PDF vinculado`, clinician, 'GET', '/api/laudos/laudo-vinc/pdf', 200);
+    await check(`CLINICO[${perfil}] bloqueado em laudo PDF alheio`, clinician, 'GET', '/api/laudos/laudo-alheio/pdf', 403);
+    await check(`CLINICO[${perfil}] bloqueado ao alterar equipe do paciente`, clinician, 'POST', `/api/pacientes/${LINKED_PATIENT}/equipe`, 403, { profissionalId: 'prof-1' });
   }
+
+  await check('EQUIPE RECEPCAO bloqueado em POST /pacientes/:id/equipe', recep, 'POST', `/api/pacientes/${LINKED_PATIENT}/equipe`, 403, { profissionalId: 'prof-1' });
+  await check('EQUIPE COORDENADOR permitido em POST /pacientes/:id/equipe', coord, 'POST', `/api/pacientes/${LINKED_PATIENT}/equipe`, 200, { profissionalId: 'prof-1' });
+  await check('DOSSIE RECEPCAO bloqueado em /pacientes/:id/dossie-pdf', recep, 'GET', `/api/pacientes/${LINKED_PATIENT}/dossie-pdf`, 403);
 
   console.log(`PASS: ${results.length}/${results.length} verificações de rotas e 14 perfis aprovadas.`);
 }

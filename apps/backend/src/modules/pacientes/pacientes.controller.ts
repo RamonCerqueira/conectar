@@ -12,7 +12,9 @@ import {
   HttpCode,
   HttpStatus,
   BadRequestException,
+  Res,
 } from '@nestjs/common';
+import { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname, resolve } from 'path';
@@ -133,5 +135,42 @@ export class PacientesController {
   @ApiOperation({ summary: 'Timeline completa do paciente' })
   getTimeline(@Param('id') id: string) {
     return this.pacientesService.getTimeline(id);
+  }
+
+  // ─── Equipe Multiprofissional do Paciente ──────────────────────
+  @Get(':id/equipe')
+  @ApiOperation({ summary: 'Listar profissionais vinculados ao paciente' })
+  getEquipe(@Param('id') id: string) {
+    return this.pacientesService.getEquipe(id);
+  }
+
+  @Post(':id/equipe')
+  @ApiOperation({ summary: 'Vincular profissional à equipe do paciente' })
+  addProfissionalEquipe(
+    @Param('id') id: string,
+    @Body() body: { profissionalId: string; principal?: boolean },
+  ) {
+    return this.pacientesService.addProfissionalEquipe(id, body.profissionalId, Boolean(body.principal));
+  }
+
+  @Delete(':id/equipe/:profissionalId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Remover profissional da equipe do paciente' })
+  removeProfissionalEquipe(
+    @Param('id') id: string,
+    @Param('profissionalId') profissionalId: string,
+  ) {
+    return this.pacientesService.removeProfissionalEquipe(id, profissionalId);
+  }
+
+  // ─── Dossiê Clínico Unificado (PDF) ────────────────────────────
+  @Get(':id/dossie-pdf')
+  @ApiOperation({ summary: 'Emitir Dossiê Clínico Unificado do paciente em PDF' })
+  async getDossiePdf(@Param('id') id: string, @Res() res: Response) {
+    const buffer = await this.pacientesService.gerarDossiePdf(id);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="dossie-clinico-${id}.pdf"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.send(buffer);
   }
 }

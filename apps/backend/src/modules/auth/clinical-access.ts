@@ -11,6 +11,7 @@ export function isRestrictedClinician(user?: ClinicalUser): boolean {
 export function linkedPatientWhere(user?: ClinicalUser): Prisma.PacienteWhereInput {
   if (!isRestrictedClinician(user)) return {};
   return { OR: [
+    { equipe: { some: { ativo: true, profissional: { usuarioId: user!.id, ativo: true } } } },
     { agendamentos: { some: { status: { not: 'CANCELADO' }, profissional: { usuarioId: user!.id, ativo: true } } } },
     { prontuarios: { some: { profissional: { usuarioId: user!.id, ativo: true } } } },
   ] };

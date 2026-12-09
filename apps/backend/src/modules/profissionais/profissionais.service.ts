@@ -135,6 +135,7 @@ export class ProfissionaisService {
           email,
           senha: hash,
           perfil,
+          precisaTrocarSenha: true,
         },
       });
 

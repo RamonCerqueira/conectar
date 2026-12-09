@@ -97,6 +97,12 @@ export class ClinicalScopeGuard implements CanActivate {
       }
       return true;
     }
+    const laudoPdf = /^\/laudos\/([^/]+)\/pdf$/i.exec(path);
+    if (laudoPdf) {
+      const row = await this.prisma.laudo.findUnique({ where: { id: laudoPdf[1] }, select: { pacienteId: true } });
+      await patient(row?.pacienteId);
+      return true;
+    }
     const record = /^\/(prontuarios|exercicios|frequencia|laudos|arquivos)\/([^/]+)$/i.exec(path);
     if (record) {
       const [_, resource, id] = record;

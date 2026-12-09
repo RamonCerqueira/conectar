@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreatePacienteDto } from './dto/create-paciente.dto';
 import { UpdatePacienteDto } from './dto/update-paciente.dto';
@@ -286,5 +287,167 @@ export class PacientesService {
     ].sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
 
     return timeline;
+  }
+
+  async getEquipe(pacienteId: string) {
+    await this.findOne(pacienteId);
+    const links = await this.prisma.pacienteProfissional.findMany({
+      where: { pacienteId, ativo: true },
+      include: {
+        profissional: {
+          include: {
+            usuario: { select: { id: true, nome: true, email: true, foto: true } },
+          },
+        },
+      },
+      orderBy: [{ principal: 'desc' }, { criadoEm: 'asc' }],
+    });
+    return links.map((l) => ({
+      id: l.id,
+      profissionalId: l.profissionalId,
+      principal: l.principal,
+      criadoEm: l.criadoEm,
+      nome: l.profissional.usuario.nome,
+      email: l.profissional.usuario.email,
+      tipo: l.profissional.tipo,
+      especialidade: l.profissional.especialidade,
+      registro: l.profissional.registro,
+      orgaoRegistro: l.profissional.orgaoRegistro,
+    }));
+  }
+
+  async addProfissionalEquipe(pacienteId: string, profissionalId: string, principal = false) {
+    if (!profissionalId) throw new BadRequestException('Informe o profissional.');
+    await this.findOne(pacienteId);
+    const prof = await this.prisma.profissional.findUnique({ where: { id: profissionalId } });
+    if (!prof || !prof.ativo) throw new NotFoundException('Profissional ativo não encontrado.');
+
+    return this.prisma.pacienteProfissional.upsert({
+      where: { pacienteId_profissionalId: { pacienteId, profissionalId } },
+      update: { ativo: true, principal },
+      create: { pacienteId, profissionalId, principal, ativo: true },
+    });
+  }
+
+  async removeProfissionalEquipe(pacienteId: string, profissionalId: string) {
+    await this.prisma.pacienteProfissional.updateMany({
+      where: { pacienteId, profissionalId },
+      data: { ativo: false },
+    });
+  }
+
+  async gerarDossiePdf(pacienteId: string): Promise<Buffer> {
+    const paciente = await this.prisma.paciente.findUnique({
+      where: { id: pacienteId },
+      include: {
+        diagnosticos: true,
+        responsaveis: true,
+        prontuarios: {
+          include: { profissional: { include: { usuario: { select: { nome: true } } } } },
+          orderBy: { data: 'desc' },
+          take: 30,
+        },
+        planosTerapeuticos: {
+          include: { metas: true },
+          orderBy: { criadoEm: 'desc' },
+          take: 5,
+        },
+        avaliacoes: {
+          include: { tipo: true, profissional: { include: { usuario: { select: { nome: true } } } } },
+          orderBy: { data: 'desc' },
+          take: 15,
+        },
+      },
+    });
+    if (!paciente) throw new NotFoundException('Paciente não encontrado.');
+
+    const pdf = await PDFDocument.create();
+    const font = await pdf.embedFont(StandardFonts.Helvetica);
+    const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+    let page = pdf.addPage([595, 842]);
+    let y = 795;
+
+    const safe = (v: string) => String(v || '').replace(/[^\x20-\x7e\xa0-\xff]/g, ' ');
+    const ensureSpace = (needed = 24) => {
+      if (y < needed + 40) {
+        page = pdf.addPage([595, 842]);
+        y = 795;
+      }
+    };
+    const drawHeading = (title: string) => {
+      ensureSpace(32);
+      y -= 8;
+      page.drawText(safe(title), { x: 40, y, size: 13, font: bold, color: rgb(0.35, 0.2, 0.6) });
+      y -= 18;
+    };
+    const drawParagraph = (text: string, size = 10) => {
+      const words = safe(text).split(/\s+/);
+      let line = '';
+      for (const word of words) {
+        const next = line ? `${line} ${word}` : word;
+        if (font.widthOfTextAtSize(next, size) > 515 && line) {
+          ensureSpace(16);
+          page.drawText(line, { x: 40, y, size, font });
+          y -= 14;
+          line = word;
+        } else {
+          line = next;
+        }
+      }
+      if (line) {
+        ensureSpace(16);
+        page.drawText(line, { x: 40, y, size, font });
+        y -= 16;
+      }
+    };
+
+    page.drawText('INSTITUTO CONECTAR — DOSSIE CLINICO UNIFICADO', {
+      x: 40, y, size: 16, font: bold, color: rgb(0.35, 0.2, 0.6),
+    });
+    y -= 20;
+    drawParagraph(`Emitido em: ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`, 9);
+
+    drawHeading('1. Identificacao do Paciente');
+    drawParagraph(`Nome: ${paciente.nome} | Status: ${paciente.status}`);
+    drawParagraph(`Nascimento: ${new Date(paciente.dataNascimento).toLocaleDateString('pt-BR')} | CPF: ${paciente.cpf || 'Nao informado'}`);
+    if (paciente.escola) drawParagraph(`Escola: ${paciente.escola} (${paciente.serie || ''})`);
+    if (paciente.diagnosticos.length) {
+      drawParagraph(`Diagnosticos: ${paciente.diagnosticos.map(d => `${d.nome}${d.cid ? ` (${d.cid})` : ''}`).join(', ')}`);
+    }
+
+    drawHeading(`2. Plano Terapeutico Singular (${paciente.planosTerapeuticos.length})`);
+    if (!paciente.planosTerapeuticos.length) {
+      drawParagraph('Nenhum plano terapeutico registrado.');
+    } else {
+      for (const plano of paciente.planosTerapeuticos) {
+        drawParagraph(`Plano: ${plano.titulo} — ${plano.descricao || ''}`);
+        for (const meta of plano.metas) {
+          drawParagraph(`  - ${meta.objetivo} [${meta.progresso}%]${meta.descricao ? `: ${meta.descricao}` : ''}`);
+        }
+      }
+    }
+
+    drawHeading(`3. Avaliacoes Clinicas (${paciente.avaliacoes.length})`);
+    if (!paciente.avaliacoes.length) {
+      drawParagraph('Nenhuma avaliacao registrada.');
+    } else {
+      for (const av of paciente.avaliacoes) {
+        const dt = new Date(av.data).toLocaleDateString('pt-BR');
+        drawParagraph(`[${dt}] ${av.tipo?.nome || 'Avaliacao'} (${av.profissional?.usuario?.nome || 'Equipe'}): ${av.conclusao || 'Sem conclusao'}`);
+      }
+    }
+
+    drawHeading(`4. Evolucoes Clinicas Recentes (${paciente.prontuarios.length})`);
+    if (!paciente.prontuarios.length) {
+      drawParagraph('Nenhuma evolucao registrada.');
+    } else {
+      for (const pr of paciente.prontuarios) {
+        const dt = new Date(pr.data).toLocaleDateString('pt-BR');
+        drawParagraph(`[${dt}] ${pr.profissional?.usuario?.nome || 'Profissional'} — ${pr.observacoes || pr.atividadesRealizadas || pr.resultados || 'Registro de sessao'}`);
+        if (pr.orientacoesPais) drawParagraph(`  Orientacoes a familia: ${pr.orientacoesPais}`, 9);
+      }
+    }
+
+    return Buffer.from(await pdf.save());
   }
 }

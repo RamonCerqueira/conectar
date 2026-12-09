@@ -86,6 +86,18 @@ const navGroups: { title: string; items: NavItem[] }[] = [
         icon: ClipboardList,
         allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "PSICOLOGO", "PSICOPEDAGOGO", "NEUROPSICÓLOGO", "FONOAUDIOLOGO", "TERAPEUTA_OCUPACIONAL", "PEDAGOGO", "MEDICO", "SUPERVISOR"],
       },
+      {
+        label: "Laudos & Pareceres",
+        href: "/laudos",
+        icon: FileText,
+        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "PSICOLOGO", "PSICOPEDAGOGO", "NEUROPSICÓLOGO", "FONOAUDIOLOGO", "TERAPEUTA_OCUPACIONAL", "PEDAGOGO", "MEDICO", "SUPERVISOR"],
+      },
+      {
+        label: "Materiais Terapêuticos",
+        href: "/materiais",
+        icon: Brain,
+        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "PSICOLOGO", "PSICOPEDAGOGO", "NEUROPSICÓLOGO", "FONOAUDIOLOGO", "TERAPEUTA_OCUPACIONAL", "PEDAGOGO", "MEDICO", "SUPERVISOR"],
+      },
     ],
   },
   {
@@ -113,7 +125,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
         label: "Controle Escolar",
         href: "/escolar",
         icon: GraduationCap,
-        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR"],
+        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "PSICOLOGO", "PSICOPEDAGOGO", "NEUROPSICÓLOGO", "FONOAUDIOLOGO", "TERAPEUTA_OCUPACIONAL", "PEDAGOGO", "MEDICO", "SUPERVISOR"],
       },
       {
         label: "Lista de Espera",
@@ -143,7 +155,7 @@ const navGroups: { title: string; items: NavItem[] }[] = [
         label: "Arquivos",
         href: "/arquivos",
         icon: BookOpen,
-        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "RECEPCAO"],
+        allowedRoles: ["ADMINISTRADOR", "DIRETOR", "COORDENADOR", "RECEPCAO", "PSICOLOGO", "PSICOPEDAGOGO", "NEUROPSICÓLOGO", "FONOAUDIOLOGO", "TERAPEUTA_OCUPACIONAL", "PEDAGOGO", "MEDICO", "SUPERVISOR"],
       },
     ],
   },

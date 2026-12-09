@@ -1,5 +1,9 @@
 "use client";
 
+import { useState } from "react";
+import { FileDown } from "lucide-react";
+import { api } from "@/lib/api";
+import { toast } from "sonner";
 import { profissionalLabel } from "@/lib/profissional-label";
 import { cn, getInitials, formatDate } from "@/lib/utils";
 
@@ -12,7 +16,31 @@ export function PacienteProfileBanner({
   paciente,
   prontuarios,
 }: PacienteProfileBannerProps) {
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   if (!paciente) return null;
+
+  const handleDownloadDossie = async () => {
+    if (downloadingPdf) return;
+    setDownloadingPdf(true);
+    try {
+      const res = await api.get(`/pacientes/${paciente.id}/dossie-pdf`, {
+        responseType: "blob",
+      });
+      const url = URL.createObjectURL(new Blob([res.data], { type: "application/pdf" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `dossie-clinico-${paciente.nome.toLowerCase().replace(/\s+/g, "-")}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success("Dossiê clínico emitido em PDF!");
+    } catch {
+      toast.error("Não foi possível emitir o dossiê clínico em PDF.");
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   // Rich metadata builder
   const responsavel =
@@ -124,19 +152,18 @@ export function PacienteProfileBanner({
 
         <div>
           <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">
-            Status Financeiro
+            Dossiê Clínico
           </p>
           <div className="mt-1">
-            <span
-              className={cn(
-                "text-[10px] font-bold px-2 py-0.5 rounded-md border",
-                statusFinanceiro === "PAGO"
-                  ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-                  : "bg-red-500/10 text-red-600 border-red-500/20",
-              )}
+            <button
+              type="button"
+              onClick={handleDownloadDossie}
+              disabled={downloadingPdf}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-600 text-white hover:bg-purple-700 transition-colors cursor-pointer disabled:opacity-60"
             >
-              {statusFinanceiro}
-            </span>
+              <FileDown className="h-3.5 w-3.5" />
+              {downloadingPdf ? "Gerando…" : "Exportar PDF"}
+            </button>
           </div>
         </div>
       </div>

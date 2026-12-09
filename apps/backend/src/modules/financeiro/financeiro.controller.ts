@@ -17,6 +17,12 @@ export class FinanceiroController {
     return this.service.findMyContracheques(user.id);
   }
 
+  @Get('meus-repasses')
+  @ApiOperation({ summary: 'Resumo de atendimentos realizados e previsão de repasse do profissional logado' })
+  findMyRepasses(@CurrentUser() user: any, @Query('mes') mes?: string) {
+    return this.service.getMeusRepasses(user.id, mes);
+  }
+
   // Caixa endpoints
   @Get('caixa/status')
   getCaixaStatus(@CurrentUser() user: any) {

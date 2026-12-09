@@ -345,4 +345,67 @@ export class FinanceiroService {
 
     return result;
   }
+
+  async getMeusRepasses(usuarioId: string, mes?: string) {
+    const prof = await this.prisma.profissional.findUnique({
+      where: { usuarioId },
+      include: { usuario: { select: { nome: true } } },
+    });
+    if (!prof) {
+      return {
+        mes: mes || new Date().toISOString().slice(0, 7),
+        possuiPerfilClinico: false,
+        totalSessoes: 0,
+        comissaoPorcentagem: 0,
+        valorBaseSessoes: 0,
+        previsaoRepasse: 0,
+        atendimentos: [],
+      };
+    }
+
+    const now = new Date();
+    const ref = mes && /^\d{4}-\d{2}$/.test(mes)
+      ? mes
+      : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const [year, month] = ref.split('-').map(Number);
+    const start = new Date(year, month - 1, 1, 0, 0, 0, 0);
+    const end = new Date(year, month, 0, 23, 59, 59, 999);
+
+    const agendamentos = await this.prisma.agendamento.findMany({
+      where: {
+        profissionalId: prof.id,
+        status: 'PRESENTE',
+        data: { gte: start, lte: end },
+      },
+      include: {
+        paciente: { select: { id: true, nome: true, valorConsulta: true } },
+      },
+      orderBy: { data: 'desc' },
+    });
+
+    const comissao = prof.comissaoPorcentagem ? Number(prof.comissaoPorcentagem) : 0;
+    let valorBaseSessoes = 0;
+    const atendimentos = agendamentos.map((ag) => {
+      const valorSessao = ag.paciente.valorConsulta ? Number(ag.paciente.valorConsulta) : 150;
+      valorBaseSessoes += valorSessao;
+      return {
+        id: ag.id,
+        data: ag.data,
+        paciente: ag.paciente.nome,
+        valorSessao,
+        repasseEstimado: Number(((valorSessao * comissao) / 100).toFixed(2)),
+      };
+    });
+
+    return {
+      mes: ref,
+      possuiPerfilClinico: true,
+      profissional: prof.usuario.nome,
+      comissaoPorcentagem: comissao,
+      totalSessoes: atendimentos.length,
+      valorBaseSessoes: Number(valorBaseSessoes.toFixed(2)),
+      previsaoRepasse: Number(((valorBaseSessoes * comissao) / 100).toFixed(2)),
+      atendimentos,
+    };
+  }
 }

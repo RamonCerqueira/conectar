@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
@@ -13,6 +13,7 @@ import {
   UserCheck,
   Brain,
   CheckCircle2,
+  Pencil,
 } from "lucide-react";
 import { profissionalLabel } from "@/lib/profissional-label";
 import { cn, formatDate } from "@/lib/utils";
@@ -41,6 +42,52 @@ export function TabEvolucoes({
   const [expandedAiSummaries, setExpandedAiSummaries] = useState<
     Record<string, string>
   >({});
+  const [me, setMe] = useState<{ id: string; perfil: string } | null>(null);
+  const [editingPr, setEditingPr] = useState<any | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api.get("/auth/me").then(({ data }) => {
+      if (active && data?.id) setMe({ id: data.id, perfil: data.perfil });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const canEditEvolution = (pr: any) => {
+    if (!me || pr.isOfflinePending) return false;
+    if (["ADMINISTRADOR", "DIRETOR", "COORDENADOR"].includes(me.perfil)) return true;
+    const authorUserId = pr.profissional?.usuarioId || pr.profissional?.usuario?.id;
+    return authorUserId === me.id;
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPr || savingEdit) return;
+    setSavingEdit(true);
+    try {
+      const { data } = await api.put(`/prontuarios/${editingPr.id}`, {
+        queixaPrincipal: editingPr.queixaPrincipal || "",
+        objetivosSessao: editingPr.objetivosSessao || "",
+        atividadesRealizadas: editingPr.atividadesRealizadas || "",
+        resultados: editingPr.resultados || "",
+        comportamento: editingPr.comportamento || "",
+        orientacoesPais: editingPr.orientacoesPais || "",
+        proximaMeta: editingPr.proximaMeta || "",
+        observacoes: editingPr.observacoes || "",
+      });
+      Object.assign(
+        prontuarios.find((p) => p.id === editingPr.id) || {},
+        data,
+      );
+      toast.success("Evolução atualizada com sucesso!");
+      setEditingPr(null);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Não foi possível atualizar a evolução."));
+    } finally {
+      setSavingEdit(false);
+    }
+  };
 
   // Form States - Evoluções
   const [queixa, setQueixa] = useState("");
@@ -309,6 +356,17 @@ export function TabEvolucoes({
                     <Clock className="h-3.5 w-3.5 text-purple-500" />
                     {formatDate(pr.data)}
                   </span>
+
+                  {canEditEvolution(pr) && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingPr({ ...pr })}
+                      className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-purple-600 transition-colors cursor-pointer"
+                      title="Editar minha evolução"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                  )}
 
                   <button
                     onClick={() => handleCopyOrientations(pr.orientacoesPais)}
@@ -599,6 +657,59 @@ export function TabEvolucoes({
                     className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white gradient-primary shadow-lg shadow-purple-500/10 cursor-pointer"
                   >
                     Salvar Evolução
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Modal Editar Própria Evolução */}
+      <AnimatePresence>
+        {editingPr && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+            <div className="absolute inset-0" onClick={() => setEditingPr(null)} />
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="relative w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl shadow-2xl border overflow-hidden bg-card"
+            >
+              <div className="p-5 border-b flex items-center justify-between">
+                <div>
+                  <h3 className="font-bold text-base text-foreground">Editar Evolução Clínica</h3>
+                  <p className="text-xs text-muted-foreground">Alterações protegidas por autoria e registradas em auditoria.</p>
+                </div>
+                <button type="button" onClick={() => setEditingPr(null)} className="p-2 rounded-xl hover:bg-muted cursor-pointer">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <form onSubmit={handleSaveEdit} className="p-5 overflow-y-auto space-y-3 text-left">
+                <div>
+                  <label className="text-xs font-semibold text-muted-foreground block mb-1">Queixa Principal / Observações</label>
+                  <textarea rows={2} value={editingPr.queixaPrincipal || ""} onChange={(e) => setEditingPr({ ...editingPr, queixaPrincipal: e.target.value })} className="w-full p-2.5 rounded-xl border bg-background text-xs outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-muted-foreground block mb-1">Objetivos da Sessão</label>
+                  <textarea rows={2} value={editingPr.objetivosSessao || ""} onChange={(e) => setEditingPr({ ...editingPr, objetivosSessao: e.target.value })} className="w-full p-2.5 rounded-xl border bg-background text-xs outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-muted-foreground block mb-1">Atividades Realizadas</label>
+                  <textarea rows={2} value={editingPr.atividadesRealizadas || ""} onChange={(e) => setEditingPr({ ...editingPr, atividadesRealizadas: e.target.value })} className="w-full p-2.5 rounded-xl border bg-background text-xs outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-muted-foreground block mb-1">Resultados e Evolução</label>
+                  <textarea rows={2} value={editingPr.resultados || ""} onChange={(e) => setEditingPr({ ...editingPr, resultados: e.target.value })} className="w-full p-2.5 rounded-xl border bg-background text-xs outline-none" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-muted-foreground block mb-1">Orientações aos Pais</label>
+                  <textarea rows={2} value={editingPr.orientacoesPais || ""} onChange={(e) => setEditingPr({ ...editingPr, orientacoesPais: e.target.value })} className="w-full p-2.5 rounded-xl border bg-background text-xs outline-none" />
+                </div>
+                <div className="pt-3 border-t flex justify-end gap-2">
+                  <button type="button" onClick={() => setEditingPr(null)} className="px-4 py-2 rounded-xl border text-xs font-semibold hover:bg-muted cursor-pointer">Cancelar</button>
+                  <button type="submit" disabled={savingEdit} className="px-4 py-2 rounded-xl text-xs font-semibold text-white gradient-primary cursor-pointer disabled:opacity-60">
+                    {savingEdit ? "Salvando…" : "Salvar Alterações"}
                   </button>
                 </div>
               </form>

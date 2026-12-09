@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Res } from '@nestjs/common';
+import { Response } from 'express';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { LaudosService } from './laudos.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -38,6 +39,15 @@ export class LaudosController {
   @Get('modelos')
   findAllModelos() {
     return this.laudosService.findAllModelos();
+  }
+
+  @Get(':id/pdf')
+  async downloadPdf(@Param('id') id: string, @CurrentUser() user: ClinicalUser, @Res() res: Response) {
+    const buffer = await this.laudosService.gerarPdf(id, user);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="laudo-${id}.pdf"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.send(buffer);
   }
 
   @Post('modelos')

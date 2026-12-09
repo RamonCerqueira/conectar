@@ -38,9 +38,15 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
         throw new ForbiddenException('Acesso restrito à equipe clínica.');
       }
       // R01: Sub-rotas clínicas sob /pacientes/:id/* exigem perfil clínico
-      if (/^\/pacientes\/[^/]+\/(prontuarios|evolucao|timeline)$/.test(path) &&
+      if (/^\/pacientes\/[^/]+\/(prontuarios|evolucao|timeline|dossie-pdf)$/.test(path) &&
           !clinicalRoles.includes(req.user.perfil)) {
         throw new ForbiddenException('Dados clínicos do paciente são restritos à equipe clínica.');
+      }
+      // Gestão explícita da equipe multiprofissional do paciente restrita à gestão/coordenação
+      if (/^\/pacientes\/[^/]+\/equipe(\/[^/]+)?$/.test(path) &&
+          ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+          !managementRoles.includes(req.user.perfil)) {
+        throw new ForbiddenException('Somente administração ou coordenação podem alterar a equipe do paciente.');
       }
       // R02: Sub-rota financeira sob /pacientes/:id/financeiro exige perfil financeiro
       if (/^\/pacientes\/[^/]+\/financeiro$/.test(path) &&
@@ -78,8 +84,8 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
           !['ADMINISTRADOR', 'DIRETOR'].includes(req.user.perfil)) {
         throw new ForbiddenException('Somente a administração pode alterar profissionais.');
       }
-      if (path.startsWith('/financeiro') && !['ADMINISTRADOR','DIRETOR','FINANCEIRO'].includes(req.user.perfil)) {
-        if (req.method === 'GET' && (path === '/financeiro/meus-contracheques' || /^\/financeiro\/[^/]+\/holerite$/.test(path))) return true;
+      if (path.startsWith('/financeiro') && !financeRoles.includes(req.user.perfil)) {
+        if (req.method === 'GET' && (path === '/financeiro/meus-contracheques' || path === '/financeiro/meus-repasses' || /^\/financeiro\/[^/]+\/holerite$/.test(path))) return true;
         throw new ForbiddenException('Acesso financeiro restrito.');
       }
       if (path.startsWith('/comunicacao') && !['ADMINISTRADOR','DIRETOR','COORDENADOR','RECEPCAO'].includes(req.user.perfil)) throw new ForbiddenException();

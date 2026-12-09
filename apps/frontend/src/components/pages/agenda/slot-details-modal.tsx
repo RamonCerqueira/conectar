@@ -1,7 +1,8 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { X, CheckCircle, UserCheck, AlertTriangle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { X, CheckCircle, UserCheck, AlertTriangle, Play, ClipboardList } from "lucide-react";
 import { Slot } from "@/types";
 
 interface SlotDetailsModalProps {
@@ -15,6 +16,15 @@ export function SlotDetailsModal({
   onClose,
   onStatusChange,
 }: SlotDetailsModalProps) {
+  const router = useRouter();
+
+  const handleStartSession = () => {
+    if (!selectedSlot) return;
+    onStatusChange(selectedSlot.id, "EM_ATENDIMENTO");
+    if (selectedSlot.pacienteId) {
+      router.push(`/prontuarios?pacienteId=${encodeURIComponent(selectedSlot.pacienteId)}`);
+    }
+  };
   return (
     <AnimatePresence>
       {selectedSlot && (
@@ -43,14 +53,36 @@ export function SlotDetailsModal({
               </button>
             </div>
 
-            <div className="space-y-2 text-xs">
-              <p className="font-semibold text-muted-foreground">Confirmar Presença / Alterar Status:</p>
+            <div className="space-y-3 text-xs">
+              <div className="grid grid-cols-1 gap-2">
+                <button
+                  type="button"
+                  onClick={handleStartSession}
+                  className="py-2.5 px-3 rounded-xl gradient-primary text-white font-bold transition-all flex items-center justify-center gap-2 shadow-md cursor-pointer"
+                >
+                  <Play className="h-4 w-4" /> Iniciar Atendimento &amp; Abrir Prontuário
+                </button>
+                {selectedSlot.pacienteId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      router.push(`/prontuarios?pacienteId=${encodeURIComponent(selectedSlot.pacienteId!)}`);
+                    }}
+                    className="py-2 px-3 rounded-xl border font-semibold hover:bg-muted transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <ClipboardList className="h-4 w-4 text-purple-600" /> Ver Prontuário do Paciente
+                  </button>
+                )}
+              </div>
+
+              <p className="font-semibold text-muted-foreground pt-1">Confirmar Presença / Encerrar / Alterar Status:</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={() => onStatusChange(selectedSlot.id, "PRESENTE")}
                   className="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold transition-all flex items-center justify-center gap-1 cursor-pointer"
                 >
-                  <CheckCircle className="h-4 w-4" /> Presente
+                  <CheckCircle className="h-4 w-4" /> Encerrar / Presente
                 </button>
                 <button
                   onClick={() => onStatusChange(selectedSlot.id, "FALTOU")}

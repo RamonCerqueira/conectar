@@ -41,6 +41,11 @@ export function PacienteDetailsDrawer({ selectedPaciente, onClose, canManageCont
   const [contratos, setContratos] = useState<any[]>([]);
   const [contratosLoading, setContratosLoading] = useState(false);
   const [isNewContratoOpen, setIsNewContratoOpen] = useState(false);
+  const [equipe, setEquipe] = useState<any[]>([]);
+  const [equipeLoading, setEquipeLoading] = useState(false);
+  const [profissionaisDisponiveis, setProfissionaisDisponiveis] = useState<any[]>([]);
+  const [selectedProfId, setSelectedProfId] = useState("");
+  const [canManageEquipe, setCanManageEquipe] = useState(false);
 
   // Form states for generating contract
   const [cTitulo, setCTitulo] = useState("Contrato de Prestação de Serviços Clínicos");
@@ -68,9 +73,54 @@ export function PacienteDetailsDrawer({ selectedPaciente, onClose, canManageCont
     }
   };
 
+  const loadEquipe = async () => {
+    if (!selectedPaciente) return;
+    setEquipeLoading(true);
+    try {
+      const [resEq, resProfs, resMe] = await Promise.all([
+        api.get(`/pacientes/${selectedPaciente.id}/equipe`),
+        api.get("/profissionais").catch(() => ({ data: [] })),
+        api.get("/auth/me").catch(() => ({ data: null })),
+      ]);
+      setEquipe(Array.isArray(resEq.data) ? resEq.data : []);
+      setProfissionaisDisponiveis(Array.isArray(resProfs.data) ? resProfs.data : []);
+      setCanManageEquipe(["ADMINISTRADOR", "DIRETOR", "COORDENADOR"].includes(resMe.data?.perfil));
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setEquipeLoading(false);
+    }
+  };
+
+  const handleAddProfissionalEquipe = async () => {
+    if (!selectedPaciente || !selectedProfId) return;
+    try {
+      await api.post(`/pacientes/${selectedPaciente.id}/equipe`, { profissionalId: selectedProfId });
+      toast.success("Profissional vinculado à equipe do paciente!");
+      setSelectedProfId("");
+      loadEquipe();
+    } catch {
+      toast.error("Não foi possível vincular o profissional.");
+    }
+  };
+
+  const handleRemoveProfissionalEquipe = async (profId: string) => {
+    if (!selectedPaciente) return;
+    try {
+      await api.delete(`/pacientes/${selectedPaciente.id}/equipe/${profId}`);
+      toast.success("Profissional desvinculado da equipe.");
+      loadEquipe();
+    } catch {
+      toast.error("Não foi possível desvincular o profissional.");
+    }
+  };
+
   useEffect(() => {
     if (activeProfileTab === "contratos" && selectedPaciente) {
       loadContratos();
+    }
+    if (activeProfileTab === "equipe" && selectedPaciente) {
+      loadEquipe();
     }
   }, [activeProfileTab, selectedPaciente]);
 
@@ -198,6 +248,7 @@ export function PacienteDetailsDrawer({ selectedPaciente, onClose, canManageCont
             <div className="flex border-b overflow-x-auto px-4 bg-muted/30">
               {[
                 { id: "dados", label: "Dados Clínicos", icon: Users },
+                { id: "equipe", label: "Equipe do Paciente", icon: Activity },
                 { id: "prontuario", label: "Evoluções (Prontuário)", icon: ClipboardList },
                 { id: "plano", label: "Plano Terapêutico", icon: HeartHandshake },
                 { id: "financeiro", label: "Financeiro", icon: DollarSign },
@@ -222,6 +273,80 @@ export function PacienteDetailsDrawer({ selectedPaciente, onClose, canManageCont
 
             {/* Conteúdo da Aba */}
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {/* 1B. EQUIPE MULTIPROFISSIONAL DO PACIENTE */}
+              {activeProfileTab === "equipe" && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="font-bold text-sm text-purple-600 uppercase tracking-wide">
+                        Equipe Multiprofissional Vinculada
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Profissionais vinculados aqui passam a visualizar este paciente na agenda, prontuário, arquivos e escolar.
+                      </p>
+                    </div>
+                  </div>
+
+                  {canManageEquipe && (
+                    <div className="flex flex-col sm:flex-row gap-2 p-3 rounded-xl border bg-muted/30">
+                      <select
+                        value={selectedProfId}
+                        onChange={(e) => setSelectedProfId(e.target.value)}
+                        className="flex-1 p-2 rounded-lg border bg-background text-xs outline-none"
+                      >
+                        <option value="">Selecionar profissional para vincular…</option>
+                        {profissionaisDisponiveis
+                          .filter((p) => !equipe.some((e) => e.profissionalId === p.id))
+                          .map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.nome} ({p.tipo})
+                            </option>
+                          ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={!selectedProfId}
+                        onClick={handleAddProfissionalEquipe}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white gradient-primary cursor-pointer disabled:opacity-50"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Vincular
+                      </button>
+                    </div>
+                  )}
+
+                  {equipeLoading ? (
+                    <p className="text-xs text-muted-foreground py-4">Carregando equipe…</p>
+                  ) : equipe.length === 0 ? (
+                    <div className="p-6 rounded-xl border text-center text-xs text-muted-foreground">
+                      Nenhum profissional explicitamente vinculado ainda.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {equipe.map((m) => (
+                        <div key={m.id} className="p-3.5 rounded-xl border flex items-center justify-between gap-3 bg-card">
+                          <div>
+                            <p className="font-bold text-xs">{m.nome}</p>
+                            <p className="text-[11px] text-muted-foreground">
+                              {m.tipo}{m.registro ? ` • ${m.orgaoRegistro || "Reg."} ${m.registro}` : ""}
+                            </p>
+                          </div>
+                          {canManageEquipe && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveProfissionalEquipe(m.profissionalId)}
+                              className="p-1.5 rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                              title="Remover vínculo"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* 1. DADOS CLÍNICOS E PESSOAIS */}
               {activeProfileTab === "dados" && (
                 <div className="space-y-6">

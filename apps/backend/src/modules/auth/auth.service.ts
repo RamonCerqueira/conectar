@@ -51,6 +51,7 @@ export class AuthService {
         perfil: usuario.perfil,
         foto: usuario.foto,
         profissionalId: usuario.profissional?.id,
+        precisaTrocarSenha: usuario.precisaTrocarSenha,
       },
     };
   }

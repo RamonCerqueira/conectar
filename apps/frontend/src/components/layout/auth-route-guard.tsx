@@ -26,6 +26,8 @@ const ROUTE_ROLES: Array<{ prefix: string; roles: string[] }> = [
   { prefix: "/prontuarios", roles: CLINICAL_ROLES },
   { prefix: "/avaliacoes", roles: CLINICAL_ROLES },
   { prefix: "/plano-terapeutico", roles: CLINICAL_ROLES },
+  { prefix: "/laudos", roles: CLINICAL_ROLES },
+  { prefix: "/materiais", roles: CLINICAL_ROLES },
   { prefix: "/ia", roles: CLINICAL_ROLES },
   { prefix: "/escolar", roles: CLINICAL_ROLES },
   { prefix: "/frequencia", roles: [...CLINICAL_ROLES, "RECEPCAO"] },
@@ -54,6 +56,10 @@ export function AuthRouteGuard({ children }: { children: React.ReactNode }) {
         }
         if (perfil === "PAIS") {
           router.replace("/portal/dashboard");
+          return;
+        }
+        if (data?.precisaTrocarSenha && !pathname.startsWith("/perfil")) {
+          router.replace("/perfil?trocarSenha=1");
           return;
         }
         const matched = ROUTE_ROLES.find(

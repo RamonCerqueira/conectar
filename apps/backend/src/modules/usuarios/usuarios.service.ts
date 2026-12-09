@@ -68,7 +68,7 @@ export class UsuariosService {
     }
     const hash = await bcrypt.hash(novaSenha, parseInt(process.env.BCRYPT_ROUNDS || '12'));
     await this.prisma.$transaction(async tx => {
-      await tx.usuario.update({ where: { id }, data: { senha: hash } });
+      await tx.usuario.update({ where: { id }, data: { senha: hash, precisaTrocarSenha: false } });
       await tx.refreshToken.deleteMany({ where: { usuarioId: id } });
     });
     return { message: 'Senha alterada com sucesso' };

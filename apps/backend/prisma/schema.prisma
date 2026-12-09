@@ -154,6 +154,7 @@ model Usuario {
   foto          String?
   perfil        PerfilUsuario
   ativo         Boolean        @default(true)
+  precisaTrocarSenha Boolean   @default(false)
   telefone      String?
   cpfCnpj       String?
   tipoContrato  String?        @default("CLT") // CLT | PJ
@@ -247,6 +248,7 @@ model Profissional {
   prontuarios   Prontuario[]
   avaliacoes    Avaliacao[]
   bloqueios     BloqueioAgenda[]
+  pacientesEquipe PacienteProfissional[]
 
   @@map("profissionais")
 }
@@ -260,6 +262,23 @@ model ProfissionalSala {
 
   @@id([profissionalId, salaId])
   @@map("profissionais_salas")
+}
+
+model PacienteProfissional {
+  id             String   @id @default(uuid())
+  pacienteId     String
+  profissionalId String
+  principal      Boolean  @default(false)
+  ativo          Boolean  @default(true)
+  criadoEm       DateTime @default(now())
+
+  paciente     Paciente     @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  profissional Profissional @relation(fields: [profissionalId], references: [id], onDelete: Cascade)
+
+  @@unique([pacienteId, profissionalId])
+  @@index([pacienteId])
+  @@index([profissionalId])
+  @@map("pacientes_profissionais")
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -373,6 +392,7 @@ model Paciente {
   contatosEscolares ContatoEscolar[]
   laudos          Laudo[]
   lancamentos     Lancamento[]
+  equipe          PacienteProfissional[]
 
   @@index([nome])
   @@index([cpf])
